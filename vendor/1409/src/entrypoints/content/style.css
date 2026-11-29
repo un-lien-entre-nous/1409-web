@@ -1,0 +1,156 @@
+.ext-trans-container,
+.ext-trans-fluid-container {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  pointer-events: auto;
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.ext-trans-container {
+  display: inline;
+  cursor: pointer;
+}
+
+.ext-trans-container:hover {
+  background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.05));
+  border-radius: var(--ext-trans-hover-radius, 3px);
+}
+
+.ext-trans-container.ext-trans-flipped {
+  color: var(--ext-trans-color, #0645ad);
+  font-weight: var(--ext-trans-font-weight, 500);
+}
+
+.ext-trans-fluid-container {
+  display: inline;
+  cursor: pointer;
+}
+
+.ext-trans-fluid-container:hover {
+  background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.05));
+  border-radius: var(--ext-trans-hover-radius, 3px);
+}
+
+.ext-trans-fluid-container.ext-trans-fluid-flipped {
+  color: var(--ext-trans-color, #0645ad);
+  font-weight: var(--ext-trans-font-weight, 500);
+}
+
+/* Afluencia de enlace para traducciones dentro de hiperenlaces: en sitios que
+ * dan estilo a los links solo por color (Wikipedia: a { text-decoration: none }),
+ * un link traducido es indistinguible de texto llano traducido — mismo
+ * --ext-trans-color, sin señal. El subrayado clásico la restaura. Acotado al
+ * estado flipped (traducido): el estado original conserva el look nativo del
+ * sitio (o el originalMarker de abajo). La decoración sigue a currentColor, es
+ * decir --ext-trans-color, así el modo oscuro no necesita regla extra. Funciona
+ * para todos los modos (palabra/frase/página) porque splitRangeByLinks y el
+ * colector siempre inyectan el contenedor DENTRO del <a>. */
+a[href] .ext-trans-container.ext-trans-flipped,
+a[href] .ext-trans-fluid-container.ext-trans-fluid-flipped {
+  text-decoration: underline;
+  text-underline-offset: 0.1em;
+}
+
+/* Marcador permanente para traducciones volteadas de vuelta al texto original
+ * (los contenedores NO en estado flipped muestran el original, que si no es
+ * indistinguible de texto sin traducir). Se activa vía data-ext-original-marker
+ * en <html>; 'none' (default) no pinta nada.
+ *
+ * Las variantes de línea usan text-decoration refinado: es la única técnica
+ * que el navegador ancla a la BASELINE del texto en cualquier fuente/tamaño
+ * (los gradientes de fondo solo pueden sentarse abajo de la caja em, dejando un
+ * hueco visible bajo fuentes de descendiente bajo). Grosor de 1px + tinta al
+ * 60% de alpha mantiene el trazo delicado; el offset de subrayado de 0.1em
+ * escala con la fuente del sitio. --ext-trans-marker-color se fija por
+ * styleMode en applyStyleConfig (el modo native debe usar currentColor:
+ * 'inherit' rompería el color-mix). */
+:root[data-ext-original-marker] {
+  --ext-marker-ink: color-mix(in srgb, var(--ext-trans-marker-color, #0645ad) 60%, transparent);
+  --ext-marker-hl: color-mix(in srgb, var(--ext-trans-marker-color, #0645ad) 14%, transparent);
+}
+
+:root[data-ext-original-marker="dotted"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="dotted"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+  text-decoration: underline dotted var(--ext-marker-ink) 1px;
+  text-underline-offset: 0.1em;
+}
+
+:root[data-ext-original-marker="dashed"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="dashed"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+  text-decoration: underline dashed var(--ext-marker-ink) 1px;
+  text-underline-offset: 0.1em;
+}
+
+:root[data-ext-original-marker="underline"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="underline"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+  text-decoration: underline solid var(--ext-marker-ink) 1px;
+  text-underline-offset: 0.1em;
+}
+
+/* Resaltado de rotulador. box-decoration-break: clone mantiene el padding y el
+ * radius correctos en cada fragmento de línea de una frase que baja de línea. */
+:root[data-ext-original-marker="highlight"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="highlight"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+  padding: 0.03em 0.16em;
+  background-color: var(--ext-marker-hl);
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.ext-trans-loading {
+  background: rgba(59, 130, 246, 0.15);
+  border-radius: 4px;
+  animation: ext-trans-pulse 1.2s ease-in-out infinite;
+}
+@keyframes ext-trans-pulse {
+  0%, 100% { background: rgba(59, 130, 246, 0.08); }
+  50% { background: rgba(59, 130, 246, 0.22); }
+}
+
+@media (prefers-color-scheme: dark) {
+  .ext-trans-container:hover,
+  .ext-trans-fluid-container:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+  }
+  .ext-trans-container.ext-trans-flipped,
+  .ext-trans-fluid-container.ext-trans-fluid-flipped {
+    color: #6cb4ff;
+  }
+  /* Las tintas de marcador siguen el mismo acento oscuro que el texto flipped. */
+  :root[data-ext-original-marker] {
+    --ext-marker-ink: color-mix(in srgb, #6cb4ff 65%, transparent);
+    --ext-marker-hl: color-mix(in srgb, #6cb4ff 22%, transparent);
+  }
+}
+
+/* Badge flotante de progreso de la traducción de página (Ctrl+Shift+L). Vive
+ * fuera del flujo de la página: el modo página nunca intercambia segmentos por
+ * placeholders .ext-trans-loading (eso doblaría las mutaciones DOM de un run a
+ * granel y agitaría el MutationObserver), así este badge es el único feedback
+ * de progreso. La superficie oscura lee igual en páginas claras y oscuras. */
+.ext-page-trans-badge {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 2147483647;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(20, 20, 20, 0.88);
+  color: #fff;
+  font-family: system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.ext-page-trans-badge--visible {
+  opacity: 1;
+}

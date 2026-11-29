@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="es" data-reader-theme="light" data-reader-font="serif">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#002fa7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <title>1409 · Lector Web</title>
+  <link rel="icon" type="image/png" href="./icon/48.png">
+  <link rel="apple-touch-icon" href="./icon/128.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;0,6..72,700;1,6..72,400&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <!-- Barra superior fija del Lector (excluida de traducción con data-ct-keep-original) -->
+  <header class="reader-topbar" data-reader-ui="1" data-ct-keep-original="1">
+    <div class="reader-topbar-inner">
+      <div class="topbar-left">
+        <button type="button" class="ui-icon-btn" id="navHomeBtn" title="Nueva lectura / Inicio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+          <span class="ui-btn-label">Abrir</span>
+        </button>
+
+        <button type="button" class="ui-icon-btn" id="openLibraryBtn" title="Biblioteca guardada en este navegador">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+          </svg>
+          <span class="ui-btn-label hide-xs">Biblioteca</span>
+        </button>
+
+        <button type="button" class="ui-icon-btn is-hidden" id="openTocBtn" title="Índice de secciones">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/>
+            <line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+          </svg>
+          <span class="ui-btn-label hide-xs">Índice</span>
+        </button>
+
+        <span class="topbar-doc-title" id="topbarDocTitle"></span>
+      </div>
+
+      <div class="topbar-right">
+        <button type="button" class="ui-icon-btn" id="openTypoBtn" title="Ajustes de lectura (tema y fuente)">
+          <span style="font-weight:700;">Aa</span>
+        </button>
+
+        <button type="button" class="ui-icon-btn" id="openVocabBtn" title="Mi vocabulario · 1409">
+          <svg viewBox="0 0 28 28" fill="currentColor" aria-hidden="true">
+            <path d="M5.99,3 C7.09,3 7.99,3.9 7.99,5 L7.99,23 C7.99,24.1 7.09,25 5.99,25 L4,25 C2.9,25 2,24.1 2,23 L2,5 C2,3.9 2.9,3 4,3 Z" opacity="0.85"/>
+            <path d="M12.99,3 C14.09,3 14.99,3.9 14.99,5 L14.99,23 C14.99,24.1 14.09,25 12.99,25 L10.99,25 C9.89,25 8.99,24.1 8.99,23 L8.99,5 C8.99,3.9 9.89,3 10.99,3 Z" opacity="0.65"/>
+            <path d="M22.07,6.54 L25.93,22.03 C26.2,23.1 25.54,24.18 24.47,24.45 L22.51,24.94 C21.44,25.21 20.35,24.56 20.09,23.48 L16.23,8 C15.96,6.93 16.61,5.84 17.68,5.58 L19.65,5.09 C20.72,4.82 21.8,5.47 22.07,6.54 Z"/>
+          </svg>
+          <span class="ui-btn-label hide-xs">Vocabulario</span>
+        </button>
+
+        <button type="button" class="btn-1409" id="openPopupBtn" aria-label="Abrir extensión 1409" title="Abrir configuración de 1409">
+          <span>1409</span>
+          <span class="btn-1409-pair" id="liveLangPair">AUTO→ES</span>
+        </button>
+      </div>
+    </div>
+    <div class="reading-progress-track">
+      <div class="reading-progress-bar" id="readingProgressBar"></div>
+    </div>
+  </header>
+
+  <!-- Pantalla de Entrada / Hub inicial (excluida de traducción) -->
+  <section class="home-hub" id="homeHub" data-reader-ui="1" data-ct-keep-original="1">
+    <div class="hub-hero">
+      <div>
+        <div class="hub-brand-pill">1409 v3.0.0 · 100% EN TU NAVEGADOR</div>
+        <h1>Tu lector móvil con 1409 integrado</h1>
+        <p>Abre cualquier URL, paquete <code>.zip</code> de OCR con imágenes, archivo <code>.md</code>, <code>.txt</code> o <code>.html</code>, o pega un texto directo para traducir palabras y <strong>oraciones completas</strong> al instante.</p>
+      </div>
+      <button type="button" class="hub-btn-secondary" id="loadDemoBtn">
+        <span>✨ Probar lectura interactiva</span>
+      </button>
+    </div>
+
+    <div class="hub-grid">
+      <!-- Card 1: Abrir URL -->
+      <div class="hub-card span-full">
+        <div class="hub-card-head">
+          <h2 class="hub-card-title">🌐 Leer desde una URL</h2>
+          <div class="format-pills">
+            <span class="format-pill">Vista Lector</span>
+            <span class="format-pill">HTML Sanitizado</span>
+          </div>
+        </div>
+        <form id="urlForm" class="url-form-row">
+          <input
+            type="text"
+            id="urlInput"
+            class="hub-input"
+            inputmode="url"
+            placeholder="https://en.wikipedia.org/wiki/... o cualquier artículo"
+            autocomplete="off"
+            spellcheck="false"
+          >
+          <button type="button" class="hub-btn-secondary" id="pasteUrlBtn" title="Pegar enlace del portapapeles">Pegar</button>
+          <button type="submit" class="hub-btn-primary" id="urlSubmitBtn">Abrir URL</button>
+        </form>
+        <div class="hub-status" id="urlStatus" role="status"></div>
+
+        <details class="mobile-shortcut-details">
+          <summary>Atajo para el navegador de tu celular (abrir la web que estás viendo con 1 toque)</summary>
+          <div class="bookmarklet-box">
+            <span>Guarda este marcador en Chrome/Safari móvil; al tocarlo sobre cualquier artículo lo abrirá directo aquí con 1409:</span>
+            <button type="button" class="hub-btn-secondary" id="copyBookmarkletBtn" style="height:34px; font-size:12.5px;">Copiar marcador móvil</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- Card 2: Subir archivo .md, .zip OCR, .txt, .html -->
+      <div class="hub-card">
+        <div class="hub-card-head">
+          <h2 class="hub-card-title">📦 Subir archivo o ZIP OCR</h2>
+          <div class="format-pills">
+            <span class="format-pill">.zip</span>
+            <span class="format-pill">.md</span>
+            <span class="format-pill">.txt</span>
+            <span class="format-pill">.html</span>
+            <span class="format-pill soon" title="Extracción directa de PDF próximamente">PDF pronto</span>
+          </div>
+        </div>
+        <label class="file-dropzone" id="fileDropzone" for="fileInput">
+          <strong>Toca para elegir o arrastra aquí</strong>
+          <span>Soporta <code>.zip</code> de OCR (Markdown + carpeta de imágenes y ecuaciones LaTeX), <code>.md</code>, <code>.txt</code> y <code>.html</code>.</span>
+        </label>
+        <input
+          type="file"
+          id="fileInput"
+          accept=".md,.markdown,.mdx,.txt,.html,.htm,.zip,text/markdown,text/plain,text/html,application/zip"
+          class="is-hidden"
+        >
+        <div class="hub-status" id="fileStatus" role="status"></div>
+      </div>
+
+      <!-- Card 3: Pegar texto o Markdown -->
+      <div class="hub-card">
+        <div class="hub-card-head">
+          <h2 class="hub-card-title">📝 Pegar texto o Markdown</h2>
+          <span class="format-pill">Instantáneo</span>
+        </div>
+        <textarea
+          id="pasteTextarea"
+          class="hub-textarea"
+          placeholder="Pega o escribe cualquier texto, apuntes en Markdown o párrafos que quieras leer y traducir con 1409…"
+        ></textarea>
+        <div class="paste-actions-row">
+          <button type="button" class="hub-btn-secondary" id="pasteClipBtn" style="height:38px;">Pegar portapapeles</button>
+          <button type="button" class="hub-btn-primary" id="openPasteBtn" style="height:38px;">Leer texto</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recientes guardados localmente en IndexedDB -->
+    <div class="library-section is-hidden" id="homeLibrarySection">
+      <div class="library-head">
+        <h2>📚 Continuar leyendo en este dispositivo</h2>
+        <button type="button" class="ui-icon-btn" id="clearLibraryHomeBtn" style="height:30px; font-size:12px;">Vaciar lista</button>
+      </div>
+      <div class="library-list" id="homeLibraryList"></div>
+    </div>
+  </section>
+
+  <!-- Escenario real de lectura donde actúa 1409 -->
+  <main class="reader-stage is-hidden" id="readerStage">
+    <!-- Sub-barra del documento (marcada data-ct-keep-original para que Autopilot no traduzca controles) -->
+    <div class="reader-doc-Subbar" data-reader-ui="1" data-ct-keep-original="1">
+      <div class="reader-source-meta" id="docSourceMeta"></div>
+
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <select id="zipEntrySelect" class="zip-entry-select is-hidden" aria-label="Archivo dentro del ZIP"></select>
+
+        <div class="reader-view-tabs is-hidden" id="urlViewTabs" role="tablist">
+          <button type="button" class="reader-view-tab is-active" data-url-view="reader">Vista Lector</button>
+          <button type="button" class="reader-view-tab" data-url-view="html">HTML Sanitizado</button>
+        </div>
+      </div>
+    </div>
+
+    <h1 class="reader-lead-title" id="readerLeadTitle"></h1>
+    <article class="reader-article" id="readerArticle"></article>
+  </main>
+
+  <!-- Dock inferior de acciones rápidas 1409 en móvil/escritorio -->
+  <nav class="reader-dock is-hidden" id="readerDock" aria-label="Acciones de traducción 1409" data-reader-ui="1" data-ct-keep-original="1">
+    <button type="button" class="dock-chip" id="dblTapModeBtn" title="Cambiar qué traduce el doble toque (palabra vs oración completa)">
+      2× Palabra
+    </button>
+    <button type="button" class="dock-chip" id="autoPageBtn" title="Traducir página visible con Autopilot al hacer scroll (Ctrl+Shift+L)">
+      Página · Auto
+    </button>
+    <button type="button" class="dock-chip" id="flipAllBtn" title="Alternar todas las traducciones entre Original y Traducido (Ctrl+Shift+1 / 2)">
+      1 ⇄ 2
+    </button>
+  </nav>
+
+  <!-- Píldora flotante táctil al seleccionar palabras, frases u oraciones -->
+  <div class="selection-pill is-hidden" id="selectionPill" data-mode="selection" data-reader-ui="1" data-ct-keep-original="1">
+    <span data-pill-group="select" style="display:inline-flex; gap:4px;">
+      <button type="button" data-pill-action="translate">Traducir</button>
+      <button type="button" data-pill-action="sentence" title="Expandir y traducir la oración completa">Oración</button>
+      <button type="button" data-pill-action="focus" title="Abrir Texto en foco">Foco</button>
+    </span>
+    <button type="button" data-pill-action="revert" title="Restaurar texto original">↺ Revertir</button>
+  </div>
+
+  <!-- Popover de Tipografía (Aa) -->
+  <div class="typo-popover is-hidden" id="typoPopover" data-reader-ui="1" data-ct-keep-original="1">
+    <div class="typo-row">
+      <span class="typo-row-label">Tema</span>
+      <div class="typo-seg" id="themeSeg">
+        <button type="button" data-theme-val="light" class="is-active">Claro</button>
+        <button type="button" data-theme-val="sepia">Sepia</button>
+        <button type="button" data-theme-val="dark">Noche</button>
+      </div>
+    </div>
+    <div class="typo-row">
+      <span class="typo-row-label">Tamaño</span>
+      <div class="typo-seg">
+        <button type="button" id="fontDecBtn">A−</button>
+        <button type="button" id="fontIncBtn">A+</button>
+      </div>
+    </div>
+    <div class="typo-row">
+      <span class="typo-row-label">Letra</span>
+      <div class="typo-seg" id="fontFamSeg">
+        <button type="button" data-font-val="serif" class="is-active">Serif</button>
+        <button type="button" data-font-val="sans">Sans</button>
+      </div>
+    </div>
+    <div class="typo-row">
+      <span class="typo-row-label">Ancho</span>
+      <div class="typo-seg" id="widthSeg">
+        <button type="button" data-width-val="normal" class="is-active">Lectura</button>
+        <button type="button" data-width-val="wide">Amplio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fondo translúcido compartido para Popover / Sheets -->
+  <div class="overlay-backdrop is-hidden" id="overlayBackdrop" data-reader-ui="1" data-ct-keep-original="1"></div>
+
+  <!-- Popup original de 360px de 1409 -->
+  <div class="popup-popover is-hidden" id="popupPopover" data-reader-ui="1" data-ct-keep-original="1">
+    <iframe class="popup-iframe" id="popupIframe" title="Extensión 1409"></iframe>
+  </div>
+
+  <!-- Sheet lateral / completo para Mi Vocabulario, Opciones, Biblioteca o Índice -->
+  <aside class="sheet-panel is-hidden" id="sheetPanel" data-reader-ui="1" data-ct-keep-original="1">
+    <div class="sheet-topbar">
+      <strong id="sheetTitle">Panel</strong>
+      <button type="button" class="ui-icon-btn" id="closeSheetBtn" style="height:32px;">✕ Cerrar</button>
+    </div>
+    <iframe class="sheet-iframe is-hidden" id="sheetIframe" title="Panel 1409"></iframe>
+    <div class="sheet-scroll-body is-hidden" id="sheetScrollBody"></div>
+  </aside>
+
+  <script type="module" src="/src/entries/reader-main.ts"></script>
+</body>
+</html>

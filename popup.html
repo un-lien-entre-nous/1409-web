@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>1409</title>
+  <link rel="icon" type="image/png" href="./icon/48.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <div class="popup-shell" id="popupShell">
+    <div class="container">
+
+      <!-- Barra superior: Mi vocabulario · on/off · Opciones -->
+      <div class="top-bar">
+        <a class="history-link" href="./vocabulary.html" target="_blank" rel="noopener" aria-label="Mi vocabulario" title="Mi vocabulario">
+          <svg class="history-icon" viewBox="0 0 28 28" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path class="book-1" d="M5.9897,3 C7.0937,3 7.9897,3.896 7.9897,5 L7.9897,23 C7.9897,24.104 7.0937,25 5.9897,25 L4.0007,25 C2.8957,25 2.0007,24.104 2.0007,23 L2.0007,5 C2.0007,3.896 2.8957,3 4.0007,3 L5.9897,3 Z"/>
+            <path class="book-2" d="M12.9897,3 C14.0937,3 14.9897,3.896 14.9897,5 L14.9897,23 C14.9897,24.104 14.0937,25 12.9897,25 L10.9947,25 C9.8897,25 8.9947,24.104 8.9947,23 L8.9947,5 C8.9947,3.896 9.8897,3 10.9947,3 L12.9897,3 Z"/>
+            <path class="book-3" d="M22.0701,6.5432 L25.9301,22.0262 C26.1971,23.0972 25.5441,24.1832 24.4731,24.4512 L22.5101,24.9402 C21.4391,25.2072 20.3531,24.5552 20.0861,23.4832 L16.2261,8.0002 C15.9581,6.9282 16.6111,5.8432 17.6821,5.5752 L19.6451,5.0862 C20.7161,4.8182 21.8021,5.4712 22.0701,6.5432 Z"/>
+          </svg>
+        </a>
+
+        <div class="main-toggle is-on" id="mainToggle" role="switch" aria-checked="true" tabindex="0">
+          <div class="main-toggle-slider"></div>
+          <span class="toggle-option off">off</span>
+          <span class="toggle-option on active">on</span>
+        </div>
+
+        <button type="button" class="settings-btn" id="settingsBtn" aria-label="Opciones" title="Opciones">
+          <svg class="settings-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M21.9,10.59,20,8.69V6a2,2,0,0,0-2-2H15.31l-1.9-1.9a2,2,0,0,0-2.82,0L8.69,4H6A2,2,0,0,0,4,6V8.69l-1.9,1.9a2,2,0,0,0,0,2.82L4,15.31V18a2,2,0,0,0,2,2H8.69l1.9,1.9a2,2,0,0,0,2.82,0l1.9-1.9H18a2,2,0,0,0,2-2V15.31l1.9-1.9A2,2,0,0,0,21.9,10.59ZM12,16a4,4,0,1,1,4-4A4,4,0,0,1,12,16Z"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Escenario principal debajo de la barra superior -->
+      <div class="popup-stage" id="popupStage">
+        <div class="stage-content" id="stageContent">
+
+          <!-- Card 1: idiomas origen → destino -->
+          <div class="card">
+            <div class="languages-grid">
+              <div class="lang-column dropdown-container" id="sourceLangContainer">
+                <span class="lang-title">Origen</span>
+                <div class="select-box" id="sourceLangText" tabindex="0"></div>
+                <div class="dropdown-menu">
+                  <div class="search-sticky-container">
+                    <input type="text" class="lang-search-input" id="sourceLangSearch" placeholder="Buscar idioma..." autocomplete="off">
+                  </div>
+                  <div class="lang-scroll-list" id="sourceLangList"></div>
+                </div>
+              </div>
+
+              <span class="separator-to">a</span>
+
+              <div class="lang-column dropdown-container" id="targetLangContainer">
+                <span class="lang-title">Mi idioma</span>
+                <div class="select-box" id="targetLangText" tabindex="0"></div>
+                <div class="dropdown-menu">
+                  <div class="search-sticky-container">
+                    <input type="text" class="lang-search-input" id="targetLangSearch" placeholder="Buscar idioma..." autocomplete="off">
+                  </div>
+                  <div class="lang-scroll-list" id="targetLangList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Card 2: proveedores (front-ends gratuitos vs APIs de pago) -->
+          <div class="providers-container">
+            <div class="tab-header">Proveedores</div>
+
+            <div class="providers-card">
+
+              <!-- Switch Front-end -->
+              <div class="toggle-row">
+                <div class="tooltip-container">
+                  <span class="info-label">
+                    Front-end
+                    <svg class="info-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg>
+                  </span>
+                  <div class="frontend-tooltip">
+                    <p class="tooltip-main-text">
+                      Un front-end actúa como intermediario con el servicio de traducción ofreciendo privacidad y uso gratuito.
+                    </p>
+                    <p class="tooltip-sub-text">
+                      Soporta Google Translate, DeepL, Yandex, Reverso, MyMemory, DuckDuckGo, Bing
+                    </p>
+                  </div>
+                </div>
+                <div class="switch-small" id="frontendSwitch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+
+              <!-- Grid front-ends: proveedor · motor arriba + instancia ancho completo abajo -->
+              <div class="actions-grid grid-3 hidden" id="frontendActions">
+                <div class="provider-dropdown-container dropdown-container" id="providerContainer">
+                  <button type="button" class="provider-btn" id="providerMainBtn">
+                    <span class="provider-icon" id="currentFrontendIcon"></span>
+                    <span id="currentFrontendText"></span>
+                  </button>
+                  <div class="dropdown-menu" id="frontendMenu"></div>
+                </div>
+
+                <div class="stacked-field row-top-right dropdown-container" id="engineContainer">
+                  <div class="field-badge">Motor</div>
+                  <div class="field-value" id="currentEngineText" tabindex="0"></div>
+                  <div class="dropdown-menu" id="engineMenu"></div>
+                </div>
+
+                <div class="stacked-field span-2 row-full dropdown-container" id="instanceContainer">
+                  <div class="field-badge">Instancia</div>
+                  <input type="text" class="field-value" id="instanceInput" placeholder="https://instancia..." spellcheck="false" autocomplete="off" inputmode="url">
+                  <div class="dropdown-menu instance-dropdown-menu">
+                    <div class="lang-scroll-list" id="instanceMenuItems"></div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Error contextual de Front-end -->
+              <button type="button" class="error-banner hidden" id="frontendError" title="Sin respuesta del proveedor actual — clic para reintentar">
+                <span class="error-cap">Error</span>
+                <span class="error-value">
+                  <span class="error-text" id="frontendErrorText">Sin respuesta</span>
+                  <svg class="error-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </span>
+              </button>
+
+              <!-- Switch Costo -->
+              <div class="toggle-row">
+                <div class="tooltip-container">
+                  <span class="info-label">
+                    Costo
+                    <svg class="info-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg>
+                  </span>
+                  <div class="frontend-tooltip">
+                    <p class="tooltip-main-text">
+                      APIs oficiales y proveedores de traducción que requieren suscripción o API Key.
+                    </p>
+                    <p class="tooltip-sub-text">
+                      Soporta LLM (OpenAI, Ollama, Groq, etc.), Azure Translator, Google Cloud, Yandex Cloud
+                    </p>
+                  </div>
+                </div>
+                <div class="switch-small" id="costSwitch" role="switch" aria-checked="false" tabindex="0"></div>
+              </div>
+
+              <!-- Grid costo: proveedor · campos dinámicos -->
+              <div class="actions-grid grid-2x2 hidden" id="costActions">
+                <div class="provider-dropdown-container dropdown-container" id="costProviderContainer">
+                  <button type="button" class="provider-btn" id="costProviderMainBtn">
+                    <span class="provider-icon" id="currentCostProviderIcon"></span>
+                    <span id="currentCostProviderText"></span>
+                  </button>
+                  <div class="dropdown-menu" id="costProviderMenu"></div>
+                </div>
+                <div id="costDynamicFields" style="display: contents;"></div>
+              </div>
+
+              <!-- Error contextual de Costo -->
+              <button type="button" class="error-banner hidden" id="costError" title="Sin respuesta del proveedor actual — clic para reintentar">
+                <span class="error-cap">Error</span>
+                <span class="error-value">
+                  <span class="error-text" id="costErrorText">Sin respuesta</span>
+                  <svg class="error-retry" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </span>
+              </button>
+
+            </div>
+          </div>
+
+          <!-- Card 3: apariencia -->
+          <div class="providers-container">
+            <button class="appearance-tab" id="appearanceToggle" type="button">
+              <span class="appearance-arrow" id="appearanceArrow">▶</span>
+              APARIENCIA
+            </button>
+            <div class="appearance-body hidden" id="appearanceBody">
+              <div class="appearance-row">
+                <span class="appearance-label">Estilo visual</span>
+                <select id="styleMode" class="appearance-select">
+                  <option value="manual">Manual</option>
+                  <option value="native">Nativo (heredar)</option>
+                  <option value="contrast">Contraste (acento)</option>
+                </select>
+              </div>
+              <div class="appearance-row">
+                <span class="appearance-label">Marcador original</span>
+                <select id="originalMarker" class="appearance-select">
+                  <option value="none">Ninguno</option>
+                  <option value="dotted">Línea punteada</option>
+                  <option value="dashed">Línea discontinua</option>
+                  <option value="underline">Subrayado</option>
+                  <option value="highlight">Resaltado</option>
+                </select>
+              </div>
+              <div class="appearance-row">
+                <span class="appearance-label">Color traducción</span>
+                <div class="color-picker-wrap">
+                  <input type="color" id="transColor" class="color-picker" value="#0645ad">
+                  <input type="text" id="transColorHex" class="appearance-input color-hex" value="#0645ad">
+                </div>
+              </div>
+              <div class="appearance-row">
+                <span class="appearance-label">Fondo hover</span>
+                <div class="color-picker-wrap">
+                  <input type="color" id="transHoverBg" class="color-picker" value="#000000">
+                  <input type="text" id="transHoverBgHex" class="appearance-input color-hex" value="rgba(0,0,0,0.05)">
+                </div>
+              </div>
+              <div class="appearance-row">
+                <span class="appearance-label">Borde redondeado (px)</span>
+                <input type="number" id="transHoverRadius" class="appearance-input radius-input" value="3" min="0" max="20">
+              </div>
+              <div class="appearance-row">
+                <span class="appearance-label">Grosor texto</span>
+                <select id="transFontWeight" class="appearance-select">
+                  <option value="400">Normal (400)</option>
+                  <option value="500">Medium (500)</option>
+                  <option value="600">Semi-bold (600)</option>
+                  <option value="700">Bold (700)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <footer class="footer">
+            <span id="footerVersion"></span>
+            <span>·</span>
+            <span>Multi-front-end</span>
+            <span>·</span>
+            <span class="beta-badge" title="Rediseño estándar">BETA</span>
+          </footer>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module" src="/src/entries/popup-entry.ts"></script>
+</body>
+</html>

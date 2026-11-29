@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi vocabulario · 1409</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <main>
+    <header class="vocab-header">
+      <div class="vocab-brand">
+        <div class="eyebrow-row">
+          <span class="eyebrow">1409</span>
+          <span class="brand-badge">TU APRENDIZAJE</span>
+        </div>
+        <h1>Mi vocabulario</h1>
+        <p class="subtitle">Las palabras y oraciones que descubres mientras lees.</p>
+      </div>
+      <div class="exports">
+        <button id="exportTxt" type="button" class="btn-primary" disabled>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Exportar todo .txt</span>
+        </button>
+        <button id="exportMd" type="button" class="btn-outline" disabled>
+          <svg class="btn-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="8" y1="13" x2="16" y2="13"/>
+            <line x1="8" y1="17" x2="13" y2="17"/>
+          </svg>
+          <span>Exportar todo .md</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="folder-section" aria-label="Cómo funciona">
+      <div class="tab-header">Cómo funciona</div>
+      <div class="folder-card intro">
+        <strong>Del original a su significado, con un clic.</strong>
+        <p>Pulsa directamente sobre una palabra u oración para voltearla, igual que en la extensión. Vuelve a pulsar para regresar al original. Solo se guardan consultas de palabras y selecciones; las páginas completas (Ctrl + Shift + L) quedan fuera.</p>
+        <div class="intro-note">
+          <svg class="info-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 -960 960 960" aria-hidden="true"><path d="M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z"/></svg>
+          <small>Guardado local en este navegador. Bajo cada entrada encontrarás las páginas donde la consultaste.</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="card toolbar-card" aria-label="Filtros y búsqueda">
+      <div class="toolbar">
+        <div class="filters" role="group" aria-label="Categoría">
+          <button type="button" data-filter="all" aria-pressed="true">Todo</button>
+          <button type="button" data-filter="word" aria-pressed="false">Palabras</button>
+          <button type="button" data-filter="phrase" aria-pressed="false">Oraciones</button>
+        </div>
+        <label class="stacked-field search-field" for="search">
+          <span class="field-badge">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"/>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+            </svg>
+            <span>Buscar</span>
+          </span>
+          <input id="search" class="field-value search-input" type="search" placeholder="Original o traducción…" autocomplete="off">
+        </label>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary-count">
+        <span class="summary-dot" aria-hidden="true"></span>
+        <p id="count" aria-live="polite">Cargando historial…</p>
+      </div>
+      <button id="clear" type="button" class="quiet btn-danger-ghost" disabled>Borrar todo</button>
+    </div>
+
+    <p id="status" role="status"></p>
+
+    <div id="entries" class="entries"></div>
+
+    <nav class="pagination" aria-label="Páginas del historial">
+      <button id="previous" type="button" class="btn-outline">Anterior</button>
+      <span id="page" class="page-pill"></span>
+      <button id="next" type="button" class="btn-outline">Siguiente</button>
+    </nav>
+
+    <footer class="folder-section">
+      <div class="tab-header">Anki · Exportación</div>
+      <div class="folder-card anki-card">
+        <strong>Prepara tus tarjetas de Anki</strong>
+        <p>El archivo .txt contiene tres columnas separadas por tabulaciones: original, traducción y categoría. Al importarlo, usa las dos primeras como anverso y reverso y la tercera como etiquetas; desactiva la interpretación de HTML. Los saltos de línea se convierten en espacios. El archivo .md organiza tus consultas por categoría.</p>
+        <p>Ambas exportaciones incluyen todo el historial, sin aplicar los filtros de esta vista.</p>
+      </div>
+      <div class="vocab-footer-meta">
+        <span>1409</span>
+        <span class="footer__sep">·</span>
+        <span>Mi vocabulario</span>
+        <span class="footer__sep">·</span>
+        <span class="local-badge">LOCAL</span>
+      </div>
+    </footer>
+  </main>
+  <script type="module" src="./main.ts"></script>
+</body>
+</html>

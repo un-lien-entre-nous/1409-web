@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>1409 🧪 Página de prueba</title>
+  <style>
+    body {
+      max-width: 680px;
+      margin: 40px auto;
+      padding: 0 20px;
+      font-family: system-ui, -apple-system, sans-serif;
+      line-height: 1.7;
+      color: #1e293b;
+      background: #fafaf9;
+    }
+    h1 { font-size: 1.6rem; }
+    code, kbd {
+      background: #e2e8f0;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+    .instrucciones {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 16px 20px;
+      font-size: 0.95rem;
+    }
+    .instrucciones li { margin: 6px 0; }
+    .traducible {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin: 14px 0;
+    }
+    a { color: #0645ad; }
+  </style>
+</head>
+<body>
+  <h1>1409 🧪</h1>
+
+  <div class="instrucciones">
+    <b>Cómo probar la extensión</b>
+    <ol>
+      <li>Construye: <code>npm run build</code> (o <code>npm run build:firefox</code>).</li>
+      <li>Chrome: abre <code>chrome://extensions</code>, activa <i>Modo desarrollador</i> y
+        <i>Cargar descomprimida</i> → selecciona <code>.output/chrome-mv3</code>.</li>
+      <li>Firefox: abre <code>about:debugging#/runtime/this-firefox</code> →
+        <i>Cargar complemento temporal</i> → <code>.output/firefox-mv3/manifest.json</code>.</li>
+      <li>Abre esta página desde el navegador (está dentro de la extensión:
+        <code>chrome-extension://&lt;id&gt;/test/demo.html</code>).</li>
+      <li>Gestos: <kbd>Alt + Doble clic</kbd> en una palabra · selecciona texto y
+        <kbd>Ctrl+Shift+K</kbd> · <kbd>Ctrl+Shift+L</kbd> para la página entera (auto incluido) ·
+        clic simple en una traducción para alternar original/traducción.</li>
+    </ol>
+  </div>
+
+  <p class="traducible">
+    The crane lifted the heavy beam over the river bank slowly, while the workers
+    watched from the old bridge. Every word in this paragraph can be translated
+    with Alt + double click, and the whole paragraph with Ctrl+Shift+K.
+  </p>
+
+  <p class="traducible">
+    The quick brown fox jumps over the lazy dog near the garden. Meanwhile, the
+    curious cat sleeps peacefully under the warm afternoon sun.
+  </p>
+
+  <p class="traducible">
+    She opened the <a href="#enlace-de-prueba">ancient library</a> door quietly at dawn,
+    hoping to find the manuscript before anyone else arrived at the station.
+  </p>
+
+  <p class="traducible">
+    Die bevor&shy;zugte Methode funktioniert auch mit weichen Bindestrichen.
+    日本語の文も選択して翻訳できます。这是一个可以翻译的中文句子。
+  </p>
+</body>
+</html>

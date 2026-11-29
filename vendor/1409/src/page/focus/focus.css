@@ -1,0 +1,65 @@
+/* Native modal top layer: no site reparenting, wrapper, toolbar or settings. */
+dialog[data-ct-focus] {
+  all: initial !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: auto !important;
+  display: block !important;
+  box-sizing: border-box !important;
+  width: fit-content !important;
+  height: fit-content !important;
+  min-width: 0 !important;
+  max-width: min(850px, calc(100vw - 48px)) !important;
+  max-height: calc(100dvh - 48px) !important;
+  overflow: auto !important;
+  padding: 24px 20px !important;
+  border: 1.5px solid var(--ct-focus-accent) !important;
+  border-radius: 14px !important;
+  background: var(--ct-focus-bg) !important;
+  color: var(--ct-focus-ink) !important;
+  color-scheme: var(--ct-focus-color-scheme) !important;
+  font-family: var(--ct-focus-font-family) !important;
+  font-size: var(--ct-focus-font-size) !important;
+  font-weight: var(--ct-focus-font-weight) !important;
+  font-style: var(--ct-focus-font-style) !important;
+  font-stretch: var(--ct-focus-font-stretch) !important;
+  font-variant: var(--ct-focus-font-variant) !important;
+  line-height: var(--ct-focus-line-height) !important;
+  letter-spacing: var(--ct-focus-letter-spacing) !important;
+  word-spacing: var(--ct-focus-word-spacing) !important;
+  text-transform: var(--ct-focus-text-transform) !important;
+  text-align: var(--ct-focus-text-align) !important;
+  direction: var(--ct-focus-direction) !important;
+  outline: none !important;
+  overscroll-behavior: contain !important;
+}
+dialog[data-ct-focus]:not([open]) { display: none !important; }
+dialog[data-ct-focus]::backdrop {
+  background: var(--ct-focus-veil) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+dialog[data-ct-focus] > [data-ct-focus-text] {
+  all: unset !important;
+  display: block !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  user-select: text !important;
+}
+:where(dialog[data-ct-focus] span) {
+  all: unset;
+  display: inline;
+  font: inherit;
+  color: inherit;
+  white-space: inherit;
+}
+dialog[data-ct-focus] ::selection {
+  background: color-mix(in srgb, var(--ct-focus-accent) 20%, transparent);
+  color: var(--ct-focus-ink);
+}
+@media (max-width: 760px) {
+  dialog[data-ct-focus] { max-width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px) !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog[data-ct-focus] .ext-trans-loading { animation: none; }
+}
