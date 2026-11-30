@@ -3,10 +3,17 @@ import { shouldRouteAsPhrase } from '~/core/text';
 import type { AppConfig } from '~/core/domain';
 
 import { doTranslateCut } from '~/page/engine/cut-flow';
-import { planCut, startsInsideBackContainer } from '~/page/engine/cut-planner';
+import { planCut, startsInsideBackContainer, startsInsideLoading } from '~/page/engine/cut-planner';
 import { doTranslate } from '~/page/engine/interactive-pipeline';
 import { doTranslateSelection } from '~/page/engine/selection-flow';
-import { extractContext, normalizeRange } from '~/page/view/dom-utils';
+import {
+  cleanupRange,
+  extractContext,
+  findTextInBlock,
+  getBlockParent,
+  normalizeRange,
+  siteCharOffsetWithin,
+} from '~/page/view/dom-utils';
 import { selectedRange } from '~/page/view/selection';
 import { showPageNotice } from '~/page/view/page-badge';
 
@@ -35,6 +42,11 @@ export function handleSelectionShortcut(e: KeyboardEvent, config: AppConfig): vo
     return;
   }
 
+  if (startsInsideLoading(selected)) {
+    showPageNotice('Ya en vuelo — espera la traducción');
+    return;
+  }
+
   const range = normalizeRange(selected);
 
   if (WORD_RE.test(text) && !shouldRouteAsPhrase(text)) {
@@ -46,7 +58,13 @@ export function handleSelectionShortcut(e: KeyboardEvent, config: AppConfig): vo
     }
     // Nunca destruir una traducción visible para descubrir que no hay nada.
     if (startsInsideBackContainer(range)) return;
-    void doTranslate(range, text, extractContext(range, text), config);
+    const root = getBlockParent(range.commonAncestorContainer);
+    const afterOffset = siteCharOffsetWithin(root, range.startContainer, range.startOffset);
+    const touched = cleanupRange(range);
+    const cleanRange = touched ? findTextInBlock(root, text, afterOffset) : range;
+    if (!cleanRange || !cleanRange.toString().trim()) return;
+    const cleanWord = cleanRange.toString().trim();
+    void doTranslate(cleanRange, cleanWord, extractContext(cleanRange, cleanWord), config, afterOffset);
     return;
   }
 

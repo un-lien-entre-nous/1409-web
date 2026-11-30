@@ -1,0 +1,111 @@
+/* iframe-mobile-polish.css — Adaptación mobile-native e iPhone 11 @ 125% zoom (331px)
+   para las superficies internas de 1409 (popup, vocabulary, options). */
+
+:root {
+  --ease-out-emil: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: contain;
+}
+
+body {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.popup-shell {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+.languages-grid,
+.actions-grid,
+.lang-column,
+.stacked-field,
+.provider-dropdown-container,
+.toolbar,
+.page-card-head,
+.page-identity,
+.page-titles {
+  min-width: 0;
+}
+
+.page-url,
+.source-link span {
+  overflow-wrap: anywhere;
+}
+
+/* Evitar que iOS Safari haga auto-zoom extra al enfocar campos (16px mínimo en táctil) */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .field-value,
+  .lang-search-input,
+  .appearance-input,
+  .appearance-select,
+  .search-input {
+    font-size: 16px !important;
+  }
+}
+
+button,
+a,
+[role='button'],
+[role='switch'],
+.select-box,
+.dropdown-item {
+  touch-action: manipulation;
+}
+
+button,
+[role='button'],
+[role='switch'] {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 140ms var(--ease-out-emil), opacity 140ms ease;
+}
+
+button:active,
+[role='switch']:active,
+.provider-btn:active {
+  transform: scale(0.97);
+}
+
+/* En viewports muy estrechos (320px–345px, p.ej. iPhone 11 al 125% de zoom = 331px) */
+@media (max-width: 355px) {
+  .popup-shell {
+    padding: 10px 10px 16px !important;
+  }
+  .languages-grid {
+    gap: 6px !important;
+  }
+  .select-box,
+  .provider-btn {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    font-size: 13px !important;
+  }
+  .appearance-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 120ms !important;
+  }
+}

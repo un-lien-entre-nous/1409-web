@@ -18,3 +18,4 @@ document.addEventListener(
 );
 
 import '../../vendor/1409/src/entrypoints/vocabulary/main';
+import '../styles/iframe-mobile-polish.css';

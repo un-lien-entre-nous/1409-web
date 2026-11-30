@@ -1,16 +1,18 @@
 /**
- * mobile-gestures.ts — Capa ergonómica táctil (y de ratón sin modificadores)
- * que conecta los gestos de celular directamente a los motores reales de 1409:
+ * mobile-gestures.ts — Capa ergonómica táctil y de selección rápida que conecta
+ * los gestos de iPhone / Android y escritorio a los motores de 1409 con cero
+ * disparos duplicados:
  *
- *  1. Doble toque (touch) / doble clic (según modo rápido):
- *     - Modo «2× Palabra»: traduce la palabra tocada (`translateWordAtPoint`).
- *     - Modo «2× Oración»: traduce la ORACIÓN COMPLETA bajo el dedo (`doTranslateSelection`).
- *  2. Triple toque rápido: traduce siempre la ORACIÓN COMPLETA bajo el dedo.
- *  3. Píldora flotante al seleccionar texto (1 palabra, frase, oración o varios párrafos):
- *     - «Traducir»: traduce exactamente lo seleccionado (`Ctrl+Shift+K`).
+ *  1. Doble toque instantáneo (sin retrasos artificiales de triple-tap):
+ *     - Modo «Palabra»: traduce ÚNICAMENTE la ocurrencia tocada (`translateWordAtPoint`).
+ *     - Modo «Oración»: traduce la ORACIÓN COMPLETA bajo el dedo (`doTranslateSelection`).
+ *     - Bloqueo cruzado touch ↔ dblclick para que un doble toque jamás dispare
+ *       una segunda traducción sobre otra ocurrencia repetida de la misma palabra.
+ *  2. Píldora flotante al seleccionar texto (1 palabra, frase, oración o párrafos):
+ *     - «Traducir»: traduce exactamente la ocurrencia/rango seleccionado.
  *     - «Oración»: expande la selección a la oración completa y la traduce.
- *     - «Foco»: abre `Texto en foco` (`Ctrl+Shift+F`) con controles táctiles en pantalla.
- *  4. Toque largo sobre una traducción activa: ofrece botón «Revertir» (equivalente móvil de `Alt + clic`).
+ *     - «Foco»: abre `Texto en foco` con controles táctiles superiores.
+ *  3. Pulsación larga sobre una traducción activa: muestra «↺ Revertir».
  */
 
 import { CONTAINER_SELECTOR } from '~/core/config';
@@ -18,13 +20,20 @@ import { WORD_RE } from '~/core/languages';
 import { shouldRouteAsPhrase } from '~/core/text';
 import type { AppConfig } from '~/core/domain';
 
-import { planCut, startsInsideBackContainer } from '~/page/engine/cut-planner';
+import { planCut, startsInsideBackContainer, startsInsideLoading } from '~/page/engine/cut-planner';
 import { doTranslateCut } from '~/page/engine/cut-flow';
 import { doTranslate } from '~/page/engine/interactive-pipeline';
 import { doTranslateSelection } from '~/page/engine/selection-flow';
 import { translateWordAtPoint } from '~/page/gestures/word-gesture';
 import { revertContainer, setAllContainersFace } from '~/page/view/containers';
-import { extractContext, normalizeRange } from '~/page/view/dom-utils';
+import {
+  cleanupRange,
+  extractContext,
+  findTextInBlock,
+  getBlockParent,
+  normalizeRange,
+  siteCharOffsetWithin,
+} from '~/page/view/dom-utils';
 import { showPageNotice } from '~/page/view/page-badge';
 import { selectedRange } from '~/page/view/selection';
 
@@ -60,17 +69,56 @@ function isInsideReaderArticle(node: Node | null, articleEl: HTMLElement): boole
   return articleEl.contains(el);
 }
 
-/** Ejecuta exactamente la misma lógica de `Ctrl+Shift+K` de 1409 sobre un Range. */
+/**
+ * Si una frontera de selección cae a mitad de un contenedor de PALABRA ya
+ * traducido (`.ext-trans-container`), la ajusta para cubrir el contenedor
+ * entero; así `extractCleanSelectionText` recupera el original limpio en vez de
+ * abortar por desajuste entre el texto traducido y el original.
+ */
+export function snapRangeAroundWordContainers(rawRange: Range): Range {
+  const range = rawRange.cloneRange();
+  const startEl =
+    range.startContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.startContainer as Element)
+      : range.startContainer.parentElement;
+  const startWordHost = startEl?.closest<HTMLElement>('.ext-trans-container') ?? null;
+
+  const endEl =
+    range.endContainer.nodeType === Node.ELEMENT_NODE
+      ? (range.endContainer as Element)
+      : range.endContainer.parentElement;
+  const endWordHost = endEl?.closest<HTMLElement>('.ext-trans-container') ?? null;
+
+  // Si ambos extremos viven dentro del MISMO contenedor de palabra, no expandir a frase
+  if (startWordHost && startWordHost === endWordHost) {
+    return range;
+  }
+  if (startWordHost && startWordHost.parentNode) {
+    range.setStartBefore(startWordHost);
+  }
+  if (endWordHost && endWordHost.parentNode) {
+    range.setEndAfter(endWordHost);
+  }
+  return range;
+}
+
+/** Ejecuta de forma segura y con anclaje de offset exacto la traducción de un Range. */
 export async function executeRangeTranslation(rawRange: Range, config: AppConfig): Promise<void> {
   if (!config.enabled) {
     showPageNotice('1409 está desactivado — actívalo en el botón 1409');
     return;
   }
 
-  const text = rawRange.toString().trim();
+  if (startsInsideLoading(rawRange)) {
+    showPageNotice('Traducción en curso…');
+    return;
+  }
+
+  const snapped = snapRangeAroundWordContainers(rawRange);
+  const text = snapped.toString().trim();
   if (!text) return;
 
-  const range = normalizeRange(rawRange);
+  const range = normalizeRange(snapped);
 
   if (WORD_RE.test(text) && !shouldRouteAsPhrase(text)) {
     const cut = planCut(range);
@@ -79,9 +127,33 @@ export async function executeRangeTranslation(rawRange: Range, config: AppConfig
       await doTranslateCut(cut, config, 'word');
       return;
     }
-    if (startsInsideBackContainer(range)) return;
+    if (startsInsideBackContainer(range)) {
+      showPageNotice('Toca la palabra traducida para alternar al original');
+      return;
+    }
+    const root = getBlockParent(range.commonAncestorContainer);
+    const afterOffset = siteCharOffsetWithin(root, range.startContainer, range.startOffset);
+    const touched = cleanupRange(range);
+    const cleanRange = touched ? findTextInBlock(root, text, afterOffset) : range;
     getSelection()?.removeAllRanges();
-    await doTranslate(range, text, extractContext(range, text), config);
+    if (!cleanRange || !cleanRange.toString().trim()) return;
+    const cleanWord = cleanRange.toString().trim();
+    await doTranslate(
+      cleanRange,
+      cleanWord,
+      extractContext(cleanRange, cleanWord),
+      config,
+      afterOffset,
+    );
+    return;
+  }
+
+  if (
+    startsInsideBackContainer(range) &&
+    range.startContainer.parentElement?.closest(CONTAINER_SELECTOR) ===
+      range.endContainer.parentElement?.closest(CONTAINER_SELECTOR)
+  ) {
+    showPageNotice('Toca la oración traducida para alternar al original');
     return;
   }
 
@@ -94,7 +166,6 @@ export async function executeRangeTranslation(rawRange: Range, config: AppConfig
   await doTranslateSelection(range, config);
 }
 
-/** Dispara un atajo sintético para reutilizar `TextFocus` de 1409 sin tocar su código. */
 function dispatchSyntheticShortcut(key: string, code: string): void {
   const ev = new KeyboardEvent('keydown', {
     key,
@@ -107,10 +178,6 @@ function dispatchSyntheticShortcut(key: string, code: string): void {
   window.dispatchEvent(ev);
 }
 
-/**
- * Añade una barra táctil dentro/encima del `<dialog data-ct-focus>` cuando se
- * abre en móvil o escritorio, permitiendo traducir, alternar 1/2 y cerrar sin teclado.
- */
 function installFocusModalTouchToolbar(): void {
   const attachToolbar = (dialog: HTMLDialogElement): void => {
     if (dialog.querySelector('[data-reader-focus-bar="1"]')) return;
@@ -119,9 +186,9 @@ function installFocusModalTouchToolbar(): void {
     bar.dataset.ctKeepOriginal = '1';
     bar.className = 'reader-focus-touchbar';
     bar.innerHTML = `
-      <button type="button" data-f-act="translate" title="Traducir selección o todo (Ctrl+Shift+K)">Traducir</button>
-      <button type="button" data-f-act="orig" title="Ver originales (Ctrl+Shift+1)">Original</button>
-      <button type="button" data-f-act="trad" title="Ver traducciones (Ctrl+Shift+2)">Traducido</button>
+      <button type="button" data-f-act="translate">Traducir</button>
+      <button type="button" data-f-act="orig">Original</button>
+      <button type="button" data-f-act="trad">Traducido</button>
       <button type="button" data-f-act="close" class="reader-focus-close" aria-label="Cerrar foco">✕</button>
     `;
     bar.addEventListener('click', (e) => {
@@ -138,7 +205,12 @@ function installFocusModalTouchToolbar(): void {
         setAllContainersFace('back', dialog);
       } else if (act === 'close') {
         window.dispatchEvent(
-          new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true }),
+          new KeyboardEvent('keydown', {
+            key: 'Escape',
+            code: 'Escape',
+            bubbles: true,
+            cancelable: true,
+          }),
         );
       }
     });
@@ -171,9 +243,12 @@ export function installMobileGestures(opts: {
   let revertTargetContainer: HTMLElement | null = null;
   let pillTimer: ReturnType<typeof setTimeout> | undefined;
 
+  // Bloqueos anti-doble-disparo entre eventos táctiles y dblclick sintético del navegador
+  let lastTouchInteractionAt = 0;
+  let lastDispatchedGestureAt = 0;
+
   installFocusModalTouchToolbar();
 
-  // Proteger toda la interfaz propia del lector frente a clics/doble-clics accidentales de 1409
   document.addEventListener(
     'dblclick',
     (e) => {
@@ -192,27 +267,35 @@ export function installMobileGestures(opts: {
   };
 
   const positionPillNearRect = (rect: DOMRect): void => {
-    const vw = window.innerWidth || document.documentElement.clientWidth;
+    const vw = document.documentElement.clientWidth || window.innerWidth;
     const vh = window.innerHeight || document.documentElement.clientHeight;
     pillEl.classList.remove('is-hidden');
 
     const pillRect = pillEl.getBoundingClientRect();
-    const pw = pillRect.width || 250;
-    const ph = pillRect.height || 44;
+    const pw = Math.min(pillRect.width || 244, vw - 16);
+    const ph = pillRect.height || 42;
 
-    // En móvil colocamos DEBAJO de la selección para no chocar con el menú Copiar de Android/iOS
-    const preferBelow = rect.bottom + ph + 22 < vh - 58;
+    // En iOS Safari el menú nativo (Copiar/Buscar) sale ARRIBA de la selección;
+    // colocar nuestra píldora DEBAJO evita colisiones, incluso a 125% de zoom (331px).
+    const safeBottomReserve = 78;
+    const preferBelow = rect.bottom + ph + 14 < vh - safeBottomReserve;
     const top = preferBelow
-      ? Math.min(vh - ph - 64, rect.bottom + 12)
-      : Math.max(58, rect.top - ph - 12);
+      ? Math.min(vh - ph - safeBottomReserve, rect.bottom + 10)
+      : Math.max(60, rect.top - ph - 10);
     const centerX = rect.left + rect.width / 2;
-    const left = Math.max(10, Math.min(vw - pw - 10, centerX - pw / 2));
+    const left = Math.max(8, Math.min(vw - pw - 8, centerX - pw / 2));
 
     pillEl.style.top = `${Math.round(top)}px`;
     pillEl.style.left = `${Math.round(left)}px`;
   };
 
   const updatePillFromSelection = (): void => {
+    // Si acabamos de disparar una traducción por doble toque, no abrir píldora residual
+    if (Date.now() - lastDispatchedGestureAt < 380) {
+      hideSelectionPill();
+      return;
+    }
+
     const sel = getSelection();
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
       if (pillEl.dataset.mode !== 'revert') {
@@ -222,18 +305,16 @@ export function installMobileGestures(opts: {
     }
 
     const range = selectedRange(sel);
-    if (!range) {
+    if (!range || startsInsideLoading(range)) {
       hideSelectionPill();
       return;
     }
 
-    // Permitir también dentro de Texto en foco o dentro del artículo del lector
-    const inFocus = !!(
-      (range.commonAncestorContainer instanceof Element
+    const ancEl =
+      range.commonAncestorContainer instanceof Element
         ? range.commonAncestorContainer
-        : range.commonAncestorContainer.parentElement
-      )?.closest('[data-ct-focus]')
-    );
+        : range.commonAncestorContainer.parentElement;
+    const inFocus = !!ancEl?.closest('[data-ct-focus]');
 
     if (!inFocus && !isInsideReaderArticle(range.commonAncestorContainer, articleEl)) {
       hideSelectionPill();
@@ -260,21 +341,22 @@ export function installMobileGestures(opts: {
     positionPillNearRect(rect);
   };
 
-  const scheduleSelectionCheck = (delay = 140): void => {
+  const scheduleSelectionCheck = (delay = 120): void => {
     if (pillTimer !== undefined) clearTimeout(pillTimer);
     pillTimer = setTimeout(updatePillFromSelection, delay);
   };
 
-  document.addEventListener('selectionchange', () => scheduleSelectionCheck(180));
+  document.addEventListener('selectionchange', () => scheduleSelectionCheck(160));
   document.addEventListener('mouseup', (e) => {
+    if (Date.now() - lastTouchInteractionAt < 600) return;
     if ((e.target as Element | null)?.closest('[data-reader-ui="1"]')) return;
-    scheduleSelectionCheck(60);
+    scheduleSelectionCheck(50);
   });
   document.addEventListener(
     'touchend',
     (e) => {
       if ((e.target as Element | null)?.closest('[data-reader-ui="1"]')) return;
-      scheduleSelectionCheck(160);
+      scheduleSelectionCheck(150);
     },
     { passive: true },
   );
@@ -283,20 +365,25 @@ export function installMobileGestures(opts: {
     () => {
       if (!pillEl.classList.contains('is-hidden')) {
         if (pillEl.dataset.mode === 'revert') hideSelectionPill();
-        else scheduleSelectionCheck(80);
+        else scheduleSelectionCheck(70);
       }
     },
     { passive: true },
   );
 
-  // --- Detector táctil de doble toque / triple toque y pulsación larga sobre traducciones ---
   let tapCount = 0;
   let lastTapTime = 0;
   let lastTapX = 0;
   let lastTapY = 0;
-  let singleDoubleTimer: ReturnType<typeof setTimeout> | undefined;
   let longPressTimer: ReturnType<typeof setTimeout> | undefined;
   let touchMoved = false;
+
+  const acquireGestureSlot = (): boolean => {
+    const now = Date.now();
+    if (now - lastDispatchedGestureAt < 280) return false;
+    lastDispatchedGestureAt = now;
+    return true;
+  };
 
   const translateSentenceAt = async (x: number, y: number): Promise<void> => {
     const config = getConfig();
@@ -304,12 +391,13 @@ export function installMobileGestures(opts: {
       showPageNotice('1409 está desactivado — actívalo en el botón 1409');
       return;
     }
+    if (!acquireGestureSlot()) return;
+    hideSelectionPill();
     const sentenceRange = findSentenceRangeAtPoint(x, y, config.sourceLang);
     if (!sentenceRange || !sentenceRange.toString().trim()) {
       await translateWordAtPoint(x, y, config);
       return;
     }
-    hideSelectionPill();
     await executeRangeTranslation(sentenceRange, config);
   };
 
@@ -319,6 +407,7 @@ export function installMobileGestures(opts: {
       showPageNotice('1409 está desactivado — actívalo en el botón 1409');
       return;
     }
+    if (!acquireGestureSlot()) return;
     hideSelectionPill();
     await translateWordAtPoint(x, y, config);
   };
@@ -326,12 +415,12 @@ export function installMobileGestures(opts: {
   articleEl.addEventListener(
     'touchstart',
     (e) => {
+      lastTouchInteractionAt = Date.now();
       if (e.touches.length !== 1) {
         if (longPressTimer !== undefined) clearTimeout(longPressTimer);
         return;
       }
       touchMoved = false;
-      const touch = e.touches[0]!;
       const target = e.target as HTMLElement | null;
       const existingContainer = target?.closest<HTMLElement>(CONTAINER_SELECTOR) ?? null;
 
@@ -342,7 +431,7 @@ export function installMobileGestures(opts: {
           revertTargetContainer = existingContainer;
           pillEl.dataset.mode = 'revert';
           positionPillNearRect(existingContainer.getBoundingClientRect());
-        }, 520);
+        }, 480);
       }
     },
     { passive: true },
@@ -360,19 +449,25 @@ export function installMobileGestures(opts: {
   articleEl.addEventListener(
     'touchend',
     (e) => {
+      lastTouchInteractionAt = Date.now();
       if (longPressTimer !== undefined) clearTimeout(longPressTimer);
       if (touchMoved || e.changedTouches.length !== 1) return;
 
       const target = e.target as HTMLElement | null;
       if (!target || !isInsideReaderArticle(target, articleEl)) return;
-      // Un toque sobre un contenedor ya traducido es flip normal de 1409 (salvo triple toque)
-      const insideTranslated = !!target.closest(CONTAINER_SELECTOR);
+
+      const insideTranslated = !!target.closest(`${CONTAINER_SELECTOR}, .ext-trans-loading`);
+      if (insideTranslated) {
+        tapCount = 0;
+        if (pillEl.dataset.mode !== 'revert') hideSelectionPill();
+        return;
+      }
 
       const touch = e.changedTouches[0]!;
       const now = Date.now();
       const dist = Math.hypot(touch.clientX - lastTapX, touch.clientY - lastTapY);
 
-      if (now - lastTapTime < 340 && dist < 34) {
+      if (now - lastTapTime < 320 && dist < 32) {
         tapCount++;
       } else {
         tapCount = 1;
@@ -381,51 +476,37 @@ export function installMobileGestures(opts: {
       lastTapX = touch.clientX;
       lastTapY = touch.clientY;
 
-      if (tapCount === 2 && !insideTranslated) {
-        e.preventDefault(); // Evita zoom de doble toque del navegador móvil
-        const x = touch.clientX;
-        const y = touch.clientY;
-        if (singleDoubleTimer !== undefined) clearTimeout(singleDoubleTimer);
-        singleDoubleTimer = setTimeout(() => {
-          singleDoubleTimer = undefined;
-          if (doubleTapMode === 'sentence') {
-            void translateSentenceAt(x, y);
-          } else {
-            void translateWordAt(x, y);
-          }
-        }, 190);
-      } else if (tapCount >= 3) {
-        e.preventDefault();
-        if (singleDoubleTimer !== undefined) {
-          clearTimeout(singleDoubleTimer);
-          singleDoubleTimer = undefined;
-        }
+      if (tapCount === 2) {
         tapCount = 0;
-        void translateSentenceAt(touch.clientX, touch.clientY);
+        e.preventDefault(); // Suprime zoom y dblclick sintético del navegador móvil
+        if (doubleTapMode === 'sentence') {
+          void translateSentenceAt(touch.clientX, touch.clientY);
+        } else {
+          void translateWordAt(touch.clientX, touch.clientY);
+        }
       }
     },
     { passive: false },
   );
 
-  // En escritorio también permitimos doble clic sin Alt cuando el usuario elige «2× Oración»
-  // o cuando hace doble clic sin Alt en el lector (comodidad unificada móvil/PC)
+  // Doble clic con ratón real (ignorado si proviene de un toque táctil reciente)
   articleEl.addEventListener('dblclick', (e) => {
-    if (e.altKey) return; // Alt+dblclick ya lo maneja nativamente 1409
+    if (Date.now() - lastTouchInteractionAt < 650) {
+      e.preventDefault();
+      return;
+    }
+    if (e.altKey) return; // Alt+dblclick ya lo ejecuta orchestrator.ts de 1409
     const target = e.target as HTMLElement | null;
     if (!target || !isInsideReaderArticle(target, articleEl)) return;
-    if (target.closest(CONTAINER_SELECTOR)) return;
+    if (target.closest(`${CONTAINER_SELECTOR}, .ext-trans-loading`)) return;
 
     if (doubleTapMode === 'sentence') {
       e.preventDefault();
       getSelection()?.removeAllRanges();
       void translateSentenceAt(e.clientX, e.clientY);
-    } else if (window.matchMedia?.('(pointer: coarse)').matches) {
-      e.preventDefault();
-      void translateWordAt(e.clientX, e.clientY);
     }
   });
 
-  // Acciones de la píldora flotante
   const resolveActiveRange = (): Range | null => {
     const live = selectedRange(getSelection());
     if (live && live.toString().trim()) return live.cloneRange();
@@ -443,6 +524,7 @@ export function installMobileGestures(opts: {
     const range = resolveActiveRange();
     hideSelectionPill();
     if (!range) return;
+    lastDispatchedGestureAt = Date.now();
     await executeRangeTranslation(range, getConfig());
   };
 
@@ -450,6 +532,7 @@ export function installMobileGestures(opts: {
     const baseRange = resolveActiveRange();
     hideSelectionPill();
     if (!baseRange) return;
+    lastDispatchedGestureAt = Date.now();
     const config = getConfig();
     const sentenceRange = expandRangeToSentence(baseRange, config.sourceLang) ?? baseRange;
     await executeRangeTranslation(sentenceRange, config);
@@ -468,7 +551,6 @@ export function installMobileGestures(opts: {
   };
 
   pillEl.addEventListener('pointerdown', (e) => {
-    // Impide que tocar la píldora colapse la selección del navegador antes del click
     e.preventDefault();
   });
 
@@ -508,8 +590,8 @@ export function installMobileGestures(opts: {
       setDoubleTapMode(next);
       showPageNotice(
         next === 'sentence'
-          ? 'Doble toque: Oración completa'
-          : 'Doble toque: Palabra individual',
+          ? 'Doble toque → Oración completa'
+          : 'Doble toque → Palabra',
       );
       return next;
     },

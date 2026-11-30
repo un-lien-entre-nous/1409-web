@@ -47,7 +47,7 @@ export function settleInteractiveTranslation(
         r.setStart(usable.node, usable.start);
         r.setEnd(usable.node, usable.end);
         const el = inject(r);
-        trackInjection(el, blockRoot, rescueRoot);
+        trackInjection(el, blockRoot, rescueRoot, afterOffset);
         return el;
       }
       return null;
@@ -63,7 +63,7 @@ export function settleInteractiveTranslation(
         r.setStart(textNode, 0);
         r.setEnd(textNode, originalText.length);
         const el = inject(r);
-        trackInjection(el, blockRoot, rescueRoot);
+        trackInjection(el, blockRoot, rescueRoot, afterOffset);
         return el;
       }
       return null;
@@ -117,7 +117,7 @@ export function settleInteractiveTranslation(
     return null;
   }
   const el = inject(live);
-  trackInjection(el, blockRoot, rescueRoot);
+  trackInjection(el, blockRoot, rescueRoot, afterOffset);
   // La palabra quedó cubierta por el contenedor recién inyectado: un loading
   // huérfano (su root murió con un restore vecino) se RETIRA — sin esto queda
   // pegado eternamente junto a otros contenedores (parásito del video 3).

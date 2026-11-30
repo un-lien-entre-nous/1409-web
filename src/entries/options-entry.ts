@@ -65,3 +65,4 @@ if (document.readyState === 'loading') {
 }
 
 import '../../vendor/1409/src/entrypoints/options/main';
+import '../styles/iframe-mobile-polish.css';

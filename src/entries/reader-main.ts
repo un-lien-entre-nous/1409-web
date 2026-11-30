@@ -1,6 +1,7 @@
 /**
- * reader-main.ts — Aplicación principal del Lector Web con la extensión 1409
- * v3.0.0 integrada intacta, 100% en el navegador y lista para GitHub Pages.
+ * reader-main.ts — Aplicación principal del Lector Web con 1409 integrado,
+ * rediseñada con los principios de Emil Kowalski (mobile-native, gestures,
+ * apple-design, emil-design-eng y break-ui) para iPhone 11 @ 125% zoom y PC.
  */
 
 import 'katex/dist/katex.min.css';
@@ -46,6 +47,7 @@ import {
   type StoredDocumentSummary,
 } from '../reader/library-store';
 import { installMobileGestures, type DoubleTapMode } from '../reader/mobile-gestures';
+import { attachBottomSheetGesture } from '../reader/sheet-gesture';
 import { DEMO_MARKDOWN } from '../reader/demo-content';
 
 const FIRST_BOOT_KEY = '__tr1409_web_initialized_v1';
@@ -63,6 +65,12 @@ const DEFAULT_TYPO: TypoPrefs = {
   fontSize: 19,
   fontFamily: 'serif',
   width: 'normal',
+};
+
+const THEME_CHROME_COLORS: Record<TypoPrefs['theme'], string> = {
+  light: '#faf9f6',
+  sepia: '#f4ede1',
+  dark: '#0c0e13',
 };
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -83,6 +91,14 @@ function revokeCurrentZipUrls(): void {
     activeZipRevoke();
     activeZipRevoke = null;
   }
+}
+
+/** Detecta si la entrada de la bandeja unificada es una URL web de una sola línea. */
+export function isLikelySingleUrlInput(raw: string): boolean {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.includes('\n') || /\s/.test(trimmed)) return false;
+  if (/^https?:\/\/\S+$/i.test(trimmed)) return true;
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(trimmed);
 }
 
 function readTypoPrefs(): TypoPrefs {
@@ -111,6 +127,13 @@ function applyTypoPrefs(prefs: TypoPrefs): void {
   root.dataset.readerFont = prefs.fontFamily;
   root.dataset.readerWidth = prefs.width;
   root.style.setProperty('--r-font-size', `${prefs.fontSize}px`);
+  $('fontSizeReadout').textContent = String(prefs.fontSize);
+
+  // Sincronizar el color de la barra de estado de Safari / PWA con el papel activo
+  const chromeColor = THEME_CHROME_COLORS[prefs.theme];
+  for (const metaId of ['metaThemeLight', 'metaThemeDark']) {
+    document.getElementById(metaId)?.setAttribute('content', chromeColor);
+  }
 
   for (const btn of document.querySelectorAll<HTMLButtonElement>('#themeSeg button')) {
     btn.classList.toggle('is-active', btn.dataset.themeVal === prefs.theme);
@@ -140,7 +163,7 @@ function updateLiveBadge(cfg: {
   const src = String(cfg.sourceLang || 'auto').toUpperCase();
   const tgt = String(cfg.targetLang || 'es').toUpperCase();
   btn.classList.toggle('is-disabled', !enabled);
-  pair.textContent = enabled ? `${src}→${tgt}` : 'OFF';
+  pair.textContent = enabled ? `${src}·${tgt}` : 'OFF';
 }
 
 function setRouteQuery(params: Record<string, string | null>, replace = false): void {
@@ -161,14 +184,17 @@ function syncAutoPageButtonUi(): void {
   const btn = $('autoPageBtn');
   const active = isAutoPageEnabled();
   btn.classList.toggle('is-active', active);
-  btn.textContent = active ? '✓ Página · Auto' : 'Página · Auto';
+}
+
+function formatWordsLabel(count: number): string {
+  const formatted = new Intl.NumberFormat('es').format(Math.max(0, count));
+  return `${formatted} ${count === 1 ? 'palabra' : 'palabras'}`;
 }
 
 function renderDocumentIntoStage(
   doc: StoredDocumentRecord,
   opts: { pushHistory?: boolean; preserveScroll?: boolean } = {},
 ): void {
-  // Limpiar estado previo de traducciones y blobs de ZIP anteriores
   if (isAutoPageEnabled()) disableAutoPage();
   syncAutoPageButtonUi();
   revertAllTranslations();
@@ -238,7 +264,6 @@ function renderDocumentIntoStage(
 
   activeToc = toc;
 
-  // Evitar duplicar el H1 inicial si coincide exactamente con el título principal
   const tempDiv = document.createElement('div');
   tempDiv.innerHTML = bodyHtml;
   const firstHeading = tempDiv.firstElementChild;
@@ -252,8 +277,6 @@ function renderDocumentIntoStage(
     bodyHtml = tempDiv.innerHTML;
   }
 
-  // Actualizar URL de la SPA ANTES de inyectar para que Memoria de Páginas de 1409
-  // asocie cada URL/documento con su dirección canónica única.
   if (opts.pushHistory !== false) {
     if (doc.kind === 'url' && doc.sourceUrl) {
       setRouteQuery({ url: doc.sourceUrl, doc: null, shared_text: null, shared_title: null });
@@ -262,12 +285,16 @@ function renderDocumentIntoStage(
     }
   }
 
+  document.body.dataset.reading = '1';
+  $('navHomeLabel').textContent = 'Inicio';
+  $('openTypoBtn').classList.remove('is-hidden');
+
   document.title = `${titleToShow} · 1409`;
   $('topbarDocTitle').textContent = titleToShow;
+  $('topbarDocTitle').title = titleToShow;
   $('readerLeadTitle').textContent = titleToShow;
   $('readerArticle').innerHTML = bodyHtml;
 
-  // Metadatos superiores y controles específicos de URL / ZIP
   const metaEl = $('docSourceMeta');
   metaEl.replaceChildren();
   const badge = document.createElement('span');
@@ -287,6 +314,7 @@ function renderDocumentIntoStage(
     extLink.textContent = 'Original ↗';
     extLink.style.color = 'var(--r-klein)';
     extLink.style.fontWeight = '600';
+    extLink.style.textDecoration = 'none';
     metaEl.append(extLink);
   }
 
@@ -313,7 +341,6 @@ function renderDocumentIntoStage(
 
   $('openTocBtn').classList.toggle('is-hidden', activeToc.length === 0);
 
-  // Mostrar escenario de lectura y dock inferior
   $('homeHub').classList.add('is-hidden');
   $('readerStage').classList.remove('is-hidden');
   $('readerDock').classList.remove('is-hidden');
@@ -321,10 +348,12 @@ function renderDocumentIntoStage(
   if (!opts.preserveScroll) {
     requestAnimationFrame(() => {
       if (doc.scrollProgress > 0.02 && doc.scrollProgress < 0.98) {
-        const maxScroll =
-          document.documentElement.scrollHeight - window.innerHeight;
+        const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
         if (maxScroll > 100) {
-          window.scrollTo({ top: Math.round(maxScroll * doc.scrollProgress), behavior: 'instant' as ScrollBehavior });
+          window.scrollTo({
+            top: Math.round(maxScroll * doc.scrollProgress),
+            behavior: 'instant' as ScrollBehavior,
+          });
           return;
         }
       }
@@ -345,7 +374,11 @@ function showHomeHub(pushHistory = true): void {
     setRouteQuery({ url: null, doc: null, shared_text: null, shared_title: null });
   }
 
-  document.title = '1409 · Lector Web';
+  delete document.body.dataset.reading;
+  $('navHomeLabel').textContent = 'Lector';
+  $('openTypoBtn').classList.add('is-hidden');
+
+  document.title = '1409 · Lector';
   $('topbarDocTitle').textContent = '';
   $('openTocBtn').classList.add('is-hidden');
   $('readerStage').classList.add('is-hidden');
@@ -366,7 +399,7 @@ function renderLibraryItemsInto(
     const empty = document.createElement('p');
     empty.style.color = 'var(--r-muted)';
     empty.style.fontSize = '13.5px';
-    empty.textContent = 'Aún no hay lecturas guardadas en este navegador.';
+    empty.textContent = 'Tus lecturas recientes aparecerán aquí.';
     container.append(empty);
     return;
   }
@@ -381,6 +414,7 @@ function renderLibraryItemsInto(
     const title = document.createElement('div');
     title.className = 'library-item-title';
     title.textContent = item.title;
+    title.title = item.title;
 
     const meta = document.createElement('div');
     meta.className = 'library-item-meta';
@@ -391,7 +425,10 @@ function renderLibraryItemsInto(
 
     const pct = Math.round((item.scrollProgress || 0) * 100);
     const info = document.createElement('span');
-    info.textContent = `${item.subtitle} · ${item.wordCount.toLocaleString('es')} palabras${pct > 0 ? ` · ${pct}% leído` : ''}`;
+    info.className = 'library-item-sub';
+    const parts = [item.subtitle, formatWordsLabel(item.wordCount)];
+    if (pct > 0) parts.push(`${pct}%`);
+    info.textContent = parts.filter(Boolean).join(' · ');
 
     meta.append(chip, info);
     main.append(title, meta);
@@ -399,13 +436,14 @@ function renderLibraryItemsInto(
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'library-delete-btn';
-    delBtn.title = 'Quitar de la biblioteca';
+    delBtn.setAttribute('aria-label', `Eliminar ${item.title}`);
+    delBtn.title = 'Eliminar';
     delBtn.textContent = '✕';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       void deleteDocumentRecord(item.id).then(async () => {
         await refreshHomeLibraryUi();
-        if (!$('sheetPanel').classList.contains('is-hidden') && $('sheetTitle').textContent === 'Biblioteca') {
+        if ($('sheetPanel').dataset.open === 'true' && $('sheetTitle').textContent === 'Biblioteca') {
           await openLibrarySheet();
         }
       });
@@ -436,7 +474,7 @@ async function refreshHomeLibraryUi(): Promise<void> {
 }
 
 // ---------------------------------------------------------------------------
-// Gestión de Popovers y Sheets (Popup 360px, Vocabulario, Opciones, Biblioteca, Índice)
+// Gestión de Overlays interrumpibles (data-open + Bottom Sheet 1:1 en móvil)
 // ---------------------------------------------------------------------------
 
 let popupPreloaded = false;
@@ -449,21 +487,45 @@ function ensurePopupLoaded(): void {
   }
 }
 
+function setOverlayState(el: HTMLElement, open: boolean): void {
+  el.dataset.open = open ? 'true' : 'false';
+  el.setAttribute('aria-hidden', open ? 'false' : 'true');
+}
+
+function syncBackdropState(): void {
+  const isMobile = window.matchMedia('(max-width: 640px)').matches;
+  const anyOpen =
+    $('sheetPanel').dataset.open === 'true' ||
+    $('popupPopover').dataset.open === 'true' ||
+    (isMobile && $('typoPopover').dataset.open === 'true');
+  setOverlayState($('overlayBackdrop'), anyOpen);
+}
+
 function closeAllOverlays(): void {
-  $('popupPopover').classList.add('is-hidden');
-  $('sheetPanel').classList.add('is-hidden');
-  $('typoPopover').classList.add('is-hidden');
-  $('overlayBackdrop').classList.add('is-hidden');
+  setOverlayState($('popupPopover'), false);
+  setOverlayState($('sheetPanel'), false);
+  setOverlayState($('typoPopover'), false);
+  setOverlayState($('overlayBackdrop'), false);
 }
 
 function togglePopupPopover(): void {
   const pop = $('popupPopover');
-  const opening = pop.classList.contains('is-hidden');
+  const opening = pop.dataset.open !== 'true';
   closeAllOverlays();
   if (opening) {
     ensurePopupLoaded();
-    pop.classList.remove('is-hidden');
-    $('overlayBackdrop').classList.remove('is-hidden');
+    setOverlayState(pop, true);
+    syncBackdropState();
+  }
+}
+
+function toggleTypoPopover(): void {
+  const typo = $('typoPopover');
+  const opening = typo.dataset.open !== 'true';
+  closeAllOverlays();
+  if (opening) {
+    setOverlayState(typo, true);
+    syncBackdropState();
   }
 }
 
@@ -477,12 +539,11 @@ function openExtensionSheet(panel: 'vocabulary' | 'options'): void {
   body.classList.add('is-hidden');
   iframe.classList.remove('is-hidden');
 
-  $('sheetTitle').textContent =
-    panel === 'vocabulary' ? 'Mi vocabulario · 1409' : 'Opciones · 1409';
+  $('sheetTitle').textContent = panel === 'vocabulary' ? 'Mi vocabulario' : 'Opciones';
   iframe.src = panel === 'vocabulary' ? './vocabulary.html' : './options.html';
 
-  sheet.classList.remove('is-hidden');
-  $('overlayBackdrop').classList.remove('is-hidden');
+  setOverlayState(sheet, true);
+  syncBackdropState();
 }
 
 async function openLibrarySheet(): Promise<void> {
@@ -499,8 +560,8 @@ async function openLibrarySheet(): Promise<void> {
   const items = await listLibrarySummaries();
   renderLibraryItemsInto(body, items, () => closeAllOverlays());
 
-  sheet.classList.remove('is-hidden');
-  $('overlayBackdrop').classList.remove('is-hidden');
+  setOverlayState(sheet, true);
+  syncBackdropState();
 }
 
 function openTocSheet(): void {
@@ -513,7 +574,7 @@ function openTocSheet(): void {
   sheet.classList.add('is-narrow');
   iframe.classList.add('is-hidden');
   body.classList.remove('is-hidden');
-  $('sheetTitle').textContent = 'Índice del documento';
+  $('sheetTitle').textContent = 'Índice';
 
   body.replaceChildren();
   for (const item of activeToc) {
@@ -523,23 +584,22 @@ function openTocSheet(): void {
     btn.textContent = item.text;
     btn.addEventListener('click', () => {
       closeAllOverlays();
-      const targetEl = document.getElementById(item.id);
-      targetEl?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById(item.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     body.append(btn);
   }
 
-  sheet.classList.remove('is-hidden');
-  $('overlayBackdrop').classList.remove('is-hidden');
+  setOverlayState(sheet, true);
+  syncBackdropState();
 }
 
 // ---------------------------------------------------------------------------
-// Flujos de carga de documentos (URL, Archivo .zip/.md/.txt/.html, Texto pegado)
+// Flujos de apertura: URL, ZIP OCR / Archivo local, Texto o Markdown
 // ---------------------------------------------------------------------------
 
 async function openExternalUrl(rawUrl: string, pushHistory = true): Promise<void> {
-  const statusEl = $('urlStatus');
-  const submitBtn = $<HTMLButtonElement>('urlSubmitBtn');
+  const statusEl = $('composerStatus');
+  const submitBtn = $<HTMLButtonElement>('composerSubmitBtn');
   statusEl.classList.remove('is-error');
   submitBtn.disabled = true;
 
@@ -573,6 +633,7 @@ async function openExternalUrl(rawUrl: string, pushHistory = true): Promise<void
     };
 
     await saveDocumentRecord(record);
+    $<HTMLTextAreaElement>('composerInput').value = '';
     activeUrlView = 'reader';
     renderDocumentIntoStage(record, { pushHistory });
   } catch (err) {
@@ -593,12 +654,12 @@ async function handleUploadedFile(file: File): Promise<void> {
   if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
     statusEl.classList.add('is-error');
     statusEl.textContent =
-      'La extracción OCR directa de PDF se activará más adelante cuando conectes tu API de OCR. Por ahora sube el .zip (con imágenes) o .md generado.';
+      'El OCR directo de PDF se activará cuando conectes tu API. Por ahora sube el paquete .zip o archivo .md.';
     return;
   }
 
   try {
-    statusEl.textContent = `Procesando ${file.name}…`;
+    statusEl.textContent = `Abriendo ${file.name}…`;
     const now = Date.now();
     const baseTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || file.name;
 
@@ -612,9 +673,13 @@ async function handleUploadedFile(file: File): Promise<void> {
           ? renderMarkdownDocument(firstEntry.content, { fallbackTitle: baseTitle })
           : finalizeRenderedHtml(firstEntry.content, baseTitle);
 
-      const subtitleParts = [`${file.name}`];
+      const subtitleParts = [file.name];
       if (zipPkg.entries.length > 1) subtitleParts.push(`${zipPkg.entries.length} docs`);
-      if (zipPkg.assets.length > 0) subtitleParts.push(`${zipPkg.assets.length} imágenes`);
+      if (zipPkg.assets.length > 0) {
+        subtitleParts.push(
+          `${zipPkg.assets.length} ${zipPkg.assets.length === 1 ? 'imagen' : 'imágenes'}`,
+        );
+      }
 
       const record: StoredDocumentRecord = {
         id: createNewDocId('zip'),
@@ -678,24 +743,28 @@ async function handleUploadedFile(file: File): Promise<void> {
   }
 }
 
-async function openPastedContent(rawInput: string, customTitle?: string): Promise<void> {
+async function openComposerInput(rawInput: string, customTitle?: string): Promise<void> {
   const trimmed = rawInput.trim();
   if (!trimmed) {
-    showPageNotice('Pega un texto, Markdown o URL primero');
+    $<HTMLTextAreaElement>('composerInput').focus();
     return;
   }
 
-  // Si pegó únicamente una URL en el cuadro de texto, abrirla como URL
-  if (/^https?:\/\/\S+$/i.test(trimmed) && !trimmed.includes('\n')) {
-    $<HTMLInputElement>('urlInput').value = trimmed;
+  if (!customTitle && isLikelySingleUrlInput(trimmed)) {
     await openExternalUrl(trimmed);
     return;
   }
 
   const now = Date.now();
-  const hasMarkdownSyntax = /^(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|```|\|.+\|)/m.test(trimmed) || /\*\*[^*]+\*\*|\$[^$]+\$/.test(trimmed);
-  const firstLine = trimmed.split('\n')[0]!.replace(/^[#>*-\s]+/, '').trim().slice(0, 72);
-  const fallbackTitle = customTitle || firstLine || 'Nota pegada';
+  const hasMarkdownSyntax =
+    /^(#{1,6}\s|>\s|[-*+]\s|\d+\.\s|```|\|.+\|)/m.test(trimmed) ||
+    /\*\*[^*]+\*\*|\$[^$]+\$/.test(trimmed);
+  const firstLine = trimmed
+    .split('\n')[0]!
+    .replace(/^[#>*-\s]+/, '')
+    .trim()
+    .slice(0, 80);
+  const fallbackTitle = customTitle || firstLine || 'Texto pegado';
 
   const rendered = hasMarkdownSyntax
     ? renderMarkdownDocument(trimmed, { fallbackTitle })
@@ -705,7 +774,7 @@ async function openPastedContent(rawInput: string, customTitle?: string): Promis
     id: createNewDocId('paste'),
     kind: hasMarkdownSyntax ? 'md' : 'txt',
     title: rendered.title || fallbackTitle,
-    subtitle: 'Texto pegado',
+    subtitle: 'Nota local',
     rawContent: trimmed,
     toc: rendered.toc,
     wordCount: rendered.wordCount,
@@ -715,15 +784,15 @@ async function openPastedContent(rawInput: string, customTitle?: string): Promis
   };
 
   await saveDocumentRecord(record);
+  $<HTMLTextAreaElement>('composerInput').value = '';
   renderDocumentIntoStage(record);
 }
 
 // ---------------------------------------------------------------------------
-// Arranque y cableado global
+// Arranque
 // ---------------------------------------------------------------------------
 
 async function boot(): Promise<void> {
-  // 1. Sembrar persistPageTranslations=true solo en la primera visita histórica
   try {
     if (!localStorage.getItem(FIRST_BOOT_KEY)) {
       localStorage.setItem(FIRST_BOOT_KEY, '1');
@@ -736,7 +805,6 @@ async function boot(): Promise<void> {
     // ignore
   }
 
-  // 2. Exponer el host compartido para la página y los iframes de popup/vocabulary/options
   window.__tr1409Host = {
     dispatch: (msg: ExtensionMessage, sender) => handleAction(msg, sender),
     openPanel: (panel) => {
@@ -757,11 +825,9 @@ async function boot(): Promise<void> {
     return true;
   });
 
-  // 3. Aplicar preferencias tipográficas del lector
   let typoPrefs = readTypoPrefs();
   applyTypoPrefs(typoPrefs);
 
-  // 4. Iniciar la sesión de contenido REAL de 1409
   const contentSession = new ContentSession();
   await contentSession.start();
 
@@ -775,11 +841,11 @@ async function boot(): Promise<void> {
     }
   });
 
-  // 5. Instalar gestos móviles + selector 2× Palabra / 2× Oración + píldora flotante
+  // Control segmentado Palabra | Oración en el dock flotante
   const updateDblTapUi = (mode: DoubleTapMode): void => {
-    const btn = $('dblTapModeBtn');
-    btn.textContent = mode === 'sentence' ? '2× Oración' : '2× Palabra';
-    btn.classList.toggle('is-active', mode === 'sentence');
+    $('dblTapSegmented').dataset.mode = mode;
+    $('modeWordBtn').classList.toggle('is-active', mode === 'word');
+    $('modeSentenceBtn').classList.toggle('is-active', mode === 'sentence');
   };
 
   const mobileGestures = installMobileGestures({
@@ -790,35 +856,75 @@ async function boot(): Promise<void> {
   });
   updateDblTapUi(mobileGestures.getDoubleTapMode());
 
-  // 6. Conectar botones superiores, dock y popovers
+  $('modeWordBtn').addEventListener('click', () => {
+    mobileGestures.setDoubleTapMode('word');
+  });
+  $('modeSentenceBtn').addEventListener('click', () => {
+    mobileGestures.setDoubleTapMode('sentence');
+  });
+
+  // Gestos físicos 1:1 swipe-to-dismiss en los tres Bottom Sheets móviles
+  const isMobileViewport = () => window.matchMedia('(max-width: 640px)').matches;
+  const backdropEl = $('overlayBackdrop');
+
+  attachBottomSheetGesture({
+    handleEl: $('popupDragHandle'),
+    sheetEl: $('popupPopover'),
+    backdropEl,
+    onDismiss: closeAllOverlays,
+    isEnabled: isMobileViewport,
+  });
+  attachBottomSheetGesture({
+    handleEl: $('typoDragHandle'),
+    sheetEl: $('typoPopover'),
+    backdropEl,
+    onDismiss: closeAllOverlays,
+    isEnabled: isMobileViewport,
+  });
+  attachBottomSheetGesture({
+    handleEl: $('sheetDragHandle'),
+    sheetEl: $('sheetPanel'),
+    backdropEl,
+    onDismiss: closeAllOverlays,
+    isEnabled: isMobileViewport,
+  });
+
+  // Barra superior y overlays
   $('navHomeBtn').addEventListener('click', () => {
     closeAllOverlays();
+    syncComposerIntent();
     showHomeHub(true);
   });
   $('openLibraryBtn').addEventListener('click', () => void openLibrarySheet());
   $('openTocBtn').addEventListener('click', openTocSheet);
   $('openVocabBtn').addEventListener('click', () => openExtensionSheet('vocabulary'));
   $('openPopupBtn').addEventListener('click', togglePopupPopover);
+  $('openTypoBtn').addEventListener('click', toggleTypoPopover);
   $('closeSheetBtn').addEventListener('click', closeAllOverlays);
-  $('overlayBackdrop').addEventListener('click', closeAllOverlays);
+  backdropEl.addEventListener('click', closeAllOverlays);
 
-  $('openTypoBtn').addEventListener('click', () => {
-    const pop = $('typoPopover');
-    const wasHidden = pop.classList.contains('is-hidden');
-    closeAllOverlays();
-    if (wasHidden) pop.classList.remove('is-hidden');
-  });
-
-  document.addEventListener('click', (e) => {
-    const typo = $('typoPopover');
-    if (
-      !typo.classList.contains('is-hidden') &&
-      !(e.target as Element | null)?.closest('#typoPopover, #openTypoBtn')
-    ) {
-      typo.classList.add('is-hidden');
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const anyOpen =
+        $('popupPopover').dataset.open === 'true' ||
+        $('sheetPanel').dataset.open === 'true' ||
+        $('typoPopover').dataset.open === 'true';
+      if (anyOpen) closeAllOverlays();
     }
   });
 
+  document.addEventListener('pointerdown', (e) => {
+    const typo = $('typoPopover');
+    if (
+      !isMobileViewport() &&
+      typo.dataset.open === 'true' &&
+      !(e.target as Element | null)?.closest('#typoPopover, #openTypoBtn')
+    ) {
+      setOverlayState(typo, false);
+    }
+  });
+
+  // Controles de tipografía (Aa)
   $('themeSeg').addEventListener('click', (e) => {
     const val = (e.target as HTMLElement | null)?.dataset.themeVal as TypoPrefs['theme'] | undefined;
     if (!val) return;
@@ -846,15 +952,11 @@ async function boot(): Promise<void> {
     applyTypoPrefs(typoPrefs);
   });
 
-  // Dock inferior de 1409
-  $('dblTapModeBtn').addEventListener('click', () => {
-    mobileGestures.toggleDoubleTapMode();
-  });
-
+  // Autopilot Página y Flip global 1⇄2
   $('autoPageBtn').addEventListener('click', () => {
     const cfg = contentSession.getConfig();
     if (!cfg.enabled) {
-      showPageNotice('Activa 1409 primero desde el botón azul 1409');
+      showPageNotice('Activa 1409 primero desde el botón 1409');
       return;
     }
     if (isAutoPageEnabled()) {
@@ -878,7 +980,6 @@ async function boot(): Promise<void> {
     showPageNotice(allFacesFlippedBack ? 'Traducciones visibles' : 'Originales visibles');
   });
 
-  // Conmutador Vista Lector / HTML Sanitizado en URLs
   $('urlViewTabs').addEventListener('click', (e) => {
     const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('button[data-url-view]');
     if (!btn || !activeDoc || activeDoc.kind !== 'url') return;
@@ -888,7 +989,6 @@ async function boot(): Promise<void> {
     renderDocumentIntoStage(activeDoc, { pushHistory: false, preserveScroll: false });
   });
 
-  // Selector de archivos internos dentro de un paquete .zip
   $<HTMLSelectElement>('zipEntrySelect').addEventListener('change', (e) => {
     const nextPath = (e.target as HTMLSelectElement).value;
     if (!activeDoc || activeDoc.kind !== 'zip') return;
@@ -897,7 +997,7 @@ async function boot(): Promise<void> {
     renderDocumentIntoStage(activeDoc, { pushHistory: false, preserveScroll: false });
   });
 
-  // Interceptar enlaces externos dentro del artículo leído para navegar SIN salir del lector 1409
+  // Enlaces dentro de un artículo abren dentro del mismo lector 1409
   $('readerArticle').addEventListener('click', (e) => {
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.button !== 0) {
       return;
@@ -919,26 +1019,57 @@ async function boot(): Promise<void> {
         void openExternalUrl(resolved.href, true);
       }
     } catch {
-      // dejar comportamiento nativo
+      // ignore
     }
   });
 
-  // 7. Formularios de Inicio (URL, Archivo, Drag&Drop, Pegado, Demo, Bookmarklet)
-  $('urlForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const val = $<HTMLInputElement>('urlInput').value;
-    void openExternalUrl(val);
+  // Bandeja unificada inteligente (URL o texto / Markdown)
+  const composerInput = $<HTMLTextAreaElement>('composerInput');
+  const modeBadge = $('composerModeBadge');
+  const submitLabel = $('composerSubmitLabel');
+
+  const syncComposerIntent = (): void => {
+    const val = composerInput.value;
+    if (!val.trim()) {
+      modeBadge.textContent = 'URL o texto';
+      modeBadge.className = 'composer-detect-pill';
+      submitLabel.textContent = 'Abrir en lector';
+    } else if (isLikelySingleUrlInput(val)) {
+      modeBadge.textContent = 'Enlace web';
+      modeBadge.className = 'composer-detect-pill is-url';
+      submitLabel.textContent = 'Abrir URL';
+    } else {
+      modeBadge.textContent = 'Texto · Markdown';
+      modeBadge.className = 'composer-detect-pill is-text';
+      submitLabel.textContent = 'Leer texto';
+    }
+  };
+
+  composerInput.addEventListener('input', syncComposerIntent);
+  composerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (!e.shiftKey && isLikelySingleUrlInput(composerInput.value)))) {
+      e.preventDefault();
+      void openComposerInput(composerInput.value);
+    }
   });
 
-  $('pasteUrlBtn').addEventListener('click', async () => {
+  $('composerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    void openComposerInput(composerInput.value);
+  });
+
+  $('composerPasteBtn').addEventListener('click', async () => {
     try {
       const clip = await navigator.clipboard.readText();
       if (clip.trim()) {
-        $<HTMLInputElement>('urlInput').value = clip.trim();
-        void openExternalUrl(clip.trim());
+        composerInput.value = clip;
+        syncComposerIntent();
+        if (isLikelySingleUrlInput(clip)) {
+          void openExternalUrl(clip.trim());
+        }
       }
     } catch {
-      $<HTMLInputElement>('urlInput').focus();
+      composerInput.focus();
     }
   });
 
@@ -947,9 +1078,9 @@ async function boot(): Promise<void> {
     const bookmarklet = `javascript:void(location.href='${baseHref}?url='+encodeURIComponent(location.href))`;
     try {
       await navigator.clipboard.writeText(bookmarklet);
-      showPageNotice('✓ Marcador móvil copiado al portapapeles');
+      showPageNotice('✓ Atajo móvil copiado — guárdalo como marcador en Safari');
     } catch {
-      prompt('Copia este enlace y guárdalo como marcador en tu celular:', bookmarklet);
+      prompt('Copia este atajo y guárdalo como marcador en Safari:', bookmarklet);
     }
   });
 
@@ -979,40 +1110,25 @@ async function boot(): Promise<void> {
     }
   });
 
-  $('pasteClipBtn').addEventListener('click', async () => {
-    try {
-      const clip = await navigator.clipboard.readText();
-      if (clip.trim()) {
-        $<HTMLTextAreaElement>('pasteTextarea').value = clip;
-      }
-    } catch {
-      $<HTMLTextAreaElement>('pasteTextarea').focus();
-    }
-  });
-
-  $('openPasteBtn').addEventListener('click', () => {
-    const val = $<HTMLTextAreaElement>('pasteTextarea').value;
-    void openPastedContent(val);
-  });
-
   $('loadDemoBtn').addEventListener('click', () => {
-    void openPastedContent(DEMO_MARKDOWN, 'Reading Without Borders · Guía 1409');
+    void openComposerInput(DEMO_MARKDOWN, 'Reading Without Borders · Guía 1409');
   });
 
   $('clearLibraryHomeBtn').addEventListener('click', () => {
-    if (confirm('¿Vaciar la lista de lecturas guardadas en este navegador?')) {
+    if (confirm('¿Vaciar las lecturas recientes de este navegador?')) {
       void clearAllDocuments().then(refreshHomeLibraryUi);
     }
   });
 
-  // 8. Mensajes desde popup.html / vocabulary.html / options.html
+  // Mensajes desde popup.html / vocabulary.html / options.html
   window.addEventListener('message', (event: MessageEvent) => {
     const data = event.data as { type?: string; height?: number; url?: string } | null;
     if (!data || typeof data !== 'object') return;
 
     if (data.type === 'tr1409:popup-height' && typeof data.height === 'number') {
       const iframe = $<HTMLIFrameElement>('popupIframe');
-      const clamped = Math.max(360, Math.min(window.innerHeight - 80, data.height));
+      const maxH = Math.round(window.innerHeight * 0.84) - 24;
+      const clamped = Math.max(340, Math.min(maxH, data.height));
       iframe.style.height = `${clamped}px`;
     } else if (data.type === 'tr1409:navigate-source' && typeof data.url === 'string') {
       closeAllOverlays();
@@ -1020,7 +1136,7 @@ async function boot(): Promise<void> {
     }
   });
 
-  // 9. Progreso de lectura al hacer scroll y guardado diferido en IndexedDB
+  // Progreso de scroll
   window.addEventListener(
     'scroll',
     () => {
@@ -1038,11 +1154,10 @@ async function boot(): Promise<void> {
     { passive: true },
   );
 
-  // 10. Enrutamiento por URL inicial (`?url=...`, `?doc=...`, PWA `shared_text`) y botón Atrás
+  // Enrutamiento inicial (?url=..., ?doc=..., shared_text) y botón Atrás
   const openRouteFromHref = async (href: string, pushHistory: boolean): Promise<boolean> => {
     try {
       const parsed = new URL(href, window.location.href);
-      // Si es una URL externa directa (desde Opciones / Vocabulario), ábrela en el lector
       if (parsed.origin !== window.location.origin) {
         await openExternalUrl(parsed.href, pushHistory);
         return true;
@@ -1053,7 +1168,8 @@ async function boot(): Promise<void> {
       const sharedTitle = parsed.searchParams.get('shared_title') ?? undefined;
 
       if (qUrl) {
-        $<HTMLInputElement>('urlInput').value = qUrl;
+        composerInput.value = qUrl;
+        syncComposerIntent();
         await openExternalUrl(qUrl, pushHistory);
         return true;
       }
@@ -1069,12 +1185,12 @@ async function boot(): Promise<void> {
         if (urlInShared && sharedText.trim() === urlInShared) {
           await openExternalUrl(urlInShared, pushHistory);
         } else {
-          await openPastedContent(sharedText, sharedTitle);
+          await openComposerInput(sharedText, sharedTitle);
         }
         return true;
       }
     } catch {
-      // ignorar parámetros malformados
+      // ignore
     }
     return false;
   };
@@ -1090,8 +1206,7 @@ async function boot(): Promise<void> {
     await refreshHomeLibraryUi();
   }
 
-  // Precargar popup 1409 en reposo para apertura instantánea al primer toque
-  setTimeout(ensurePopupLoaded, 600);
+  setTimeout(ensurePopupLoaded, 500);
 }
 
 void boot();

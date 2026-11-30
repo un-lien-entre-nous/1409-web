@@ -26,6 +26,7 @@ import { findTextInBlock } from '~/page/view/dom-utils';
 interface RevivalRoots {
   block: Node;
   rescue: Node | null;
+  afterOffset?: number;
   revives: number;
 }
 
@@ -42,8 +43,9 @@ export function trackInjection(
   container: HTMLElement,
   blockRoot: Node,
   rescueRoot: Node | null,
+  afterOffset?: number,
 ): void {
-  revivalRoots.set(container, { block: blockRoot, rescue: rescueRoot, revives: 0 });
+  revivalRoots.set(container, { block: blockRoot, rescue: rescueRoot, afterOffset, revives: 0 });
 }
 
 /**
@@ -67,7 +69,7 @@ export function reviveContainer(el: HTMLElement): boolean {
       : null;
   if (!root) return false;
 
-  const range = findTextInBlock(root, original);
+  const range = findTextInBlock(root, original, entry.afterOffset);
   if (!range) return false;
   if (range.startContainer.parentElement?.closest(CONTAINER_SELECTOR)) return false;
   // Texto re-localizado bajo gestión de OTRO contenedor vivo: la región ya

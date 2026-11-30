@@ -555,69 +555,74 @@ export function locateAndRestoreItems(items: SavedTranslationItem[]): SavedTrans
 
       let bestRange = candidates[0]!.range;
       let bestBlock = candidates[0]!.group.block;
+      const docSnap = readCleanDocument();
+      const blockCache = new Map<Element, CleanBlockSnapshot>();
+      let bestScore = -1;
+      let bestDistance = Number.POSITIVE_INFINITY;
 
-      if (candidates.length > 1) {
-        const docSnap = readCleanDocument();
-        const blockCache = new Map<Element, CleanBlockSnapshot>();
-        let bestScore = -1;
-        let bestDistance = Number.POSITIVE_INFINITY;
-
-        for (const cand of candidates) {
-          let blockSnap = blockCache.get(cand.group.block);
-          if (!blockSnap) {
-            blockSnap = readCleanBlock(cand.group.block);
-            blockCache.set(cand.group.block, blockSnap);
-          }
-          const blockTag = cand.group.block.tagName.toUpperCase();
-
-          const startPos = mapGroupOffsetToNode(cand.group.nodes, cand.start);
-          const endPos =
-            cand.end > cand.start
-              ? mapGroupOffsetToNode(cand.group.nodes, cand.end - 1)
-              : null;
-          const blockNodeStart = startPos ? blockSnap.nodeStarts.get(startPos.node) : undefined;
-          const cleanBlockStart =
-            blockNodeStart !== undefined && startPos ? blockNodeStart + startPos.localOffset : -1;
-          const blockNodeEnd = endPos ? blockSnap.nodeStarts.get(endPos.node) : undefined;
-          const cleanBlockEnd =
-            blockNodeEnd !== undefined && endPos
-              ? blockNodeEnd + endPos.localOffset + 1
-              : cleanBlockStart >= 0
-                ? cleanBlockStart + item.original.length
-                : -1;
-
-          const beforeCtx =
-            cleanBlockStart >= 0
-              ? normalizeAnchorContext(blockSnap.text.slice(0, cleanBlockStart)).slice(
-                  -PAGE_MEMORY_CONTEXT_CHARS,
-                )
-              : '';
-          const afterCtx =
-            cleanBlockEnd >= 0
-              ? normalizeAnchorContext(blockSnap.text.slice(cleanBlockEnd)).slice(
-                  0,
-                  PAGE_MEMORY_CONTEXT_CHARS,
-                )
-              : '';
-
-          const docNodeStart = startPos ? docSnap.nodeStarts.get(startPos.node) : undefined;
-          const cleanDocOffset =
-            docNodeStart !== undefined && startPos ? docNodeStart + startPos.localOffset : -1;
-          const cleanOcc =
-            cleanDocOffset >= 0
-              ? countOccurrencesBefore(docSnap.text, item.original, item.kind, cleanDocOffset)
-              : 0;
-
-          const score = scoreCandidate(item, beforeCtx, afterCtx, blockTag);
-          const distance = Math.abs(cleanOcc - item.occurrence);
-
-          if (score > bestScore || (score === bestScore && distance < bestDistance)) {
-            bestScore = score;
-            bestDistance = distance;
-            bestRange = cand.range;
-            bestBlock = cand.group.block;
-          }
+      for (const cand of candidates) {
+        let blockSnap = blockCache.get(cand.group.block);
+        if (!blockSnap) {
+          blockSnap = readCleanBlock(cand.group.block);
+          blockCache.set(cand.group.block, blockSnap);
         }
+        const blockTag = cand.group.block.tagName.toUpperCase();
+
+        const startPos = mapGroupOffsetToNode(cand.group.nodes, cand.start);
+        const endPos =
+          cand.end > cand.start
+            ? mapGroupOffsetToNode(cand.group.nodes, cand.end - 1)
+            : null;
+        const blockNodeStart = startPos ? blockSnap.nodeStarts.get(startPos.node) : undefined;
+        const cleanBlockStart =
+          blockNodeStart !== undefined && startPos ? blockNodeStart + startPos.localOffset : -1;
+        const blockNodeEnd = endPos ? blockSnap.nodeStarts.get(endPos.node) : undefined;
+        const cleanBlockEnd =
+          blockNodeEnd !== undefined && endPos
+            ? blockNodeEnd + endPos.localOffset + 1
+            : cleanBlockStart >= 0
+              ? cleanBlockStart + item.original.length
+              : -1;
+
+        const beforeCtx =
+          cleanBlockStart >= 0
+            ? normalizeAnchorContext(blockSnap.text.slice(0, cleanBlockStart)).slice(
+                -PAGE_MEMORY_CONTEXT_CHARS,
+              )
+            : '';
+        const afterCtx =
+          cleanBlockEnd >= 0
+            ? normalizeAnchorContext(blockSnap.text.slice(cleanBlockEnd)).slice(
+                0,
+                PAGE_MEMORY_CONTEXT_CHARS,
+              )
+            : '';
+
+        const docNodeStart = startPos ? docSnap.nodeStarts.get(startPos.node) : undefined;
+        const cleanDocOffset =
+          docNodeStart !== undefined && startPos ? docNodeStart + startPos.localOffset : -1;
+        const cleanOcc =
+          cleanDocOffset >= 0
+            ? countOccurrencesBefore(docSnap.text, item.original, item.kind, cleanDocOffset)
+            : 0;
+
+        const score = scoreCandidate(item, beforeCtx, afterCtx, blockTag);
+        const distance = Math.abs(cleanOcc - item.occurrence);
+
+        if (score > bestScore || (score === bestScore && distance < bestDistance)) {
+          bestScore = score;
+          bestDistance = distance;
+          bestRange = cand.range;
+          bestBlock = cand.group.block;
+        }
+      }
+
+      // Nunca inyectar a ciegas sobre OTRA ocurrencia de la misma palabra si el
+      // contexto guardado (prefix/suffix) no coincide con el candidato libre.
+      const hasAnchorContext = Boolean(item.prefix || item.suffix);
+      if (hasAnchorContext && bestScore < 3) {
+        pending.push(item);
+        continue;
       }
 
       try {

@@ -145,57 +145,102 @@ function findOccurrences(fullText: string, text: string): number[] {
  *    sin espacios (SPACELESS_SCRIPT_RE): las palabras CJK viven dentro de
  *    corridas sin fronteras.
  */
-export function findTextInBlock(root: Node, text: string, afterOffset?: number): Range | null {
+export function findTextInBlock(
+  root: Node,
+  text: string,
+  afterOffset?: number,
+  maxDrift?: number,
+): Range | null {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-  const nodes: { node: Text; start: number; end: number }[] = [];
-  let pos = 0;
+  const freeNodes: { node: Text; start: number; end: number }[] = [];
+  const countedHosts = new WeakSet<HTMLElement>();
+  let cleanPos = 0;
+
   while (walker.nextNode()) {
     const node = walker.currentNode as Text;
-    if (isOwnUiNode(node)) continue;
+    if (isHiddenByAncestor(node)) continue;
+    const host = node.parentElement?.closest<HTMLElement>(OWN_UI_SELECTOR) ?? null;
+    if (host) {
+      if (!countedHosts.has(host)) {
+        countedHosts.add(host);
+        const origLen = host.classList.contains('ext-trans-loading')
+          ? (host.textContent?.length ?? 0)
+          : (host.dataset.originalText?.length ?? 0);
+        cleanPos += origLen;
+      }
+      continue;
+    }
     const len = node.textContent?.length ?? 0;
-    nodes.push({ node, start: pos, end: pos + len });
-    pos += len;
+    freeNodes.push({ node, start: cleanPos, end: cleanPos + len });
+    cleanPos += len;
   }
 
-  const fullText = nodes.map((n) => n.node.textContent ?? '').join('');
-  const occurrences = findOccurrences(fullText, text);
-  if (occurrences.length === 0) return null;
+  const wholeWord = !SPACELESS_SCRIPT_RE.test(text);
+  const candidates: Array<{ cleanStart: number; range: Range }> = [];
 
-  let idx = occurrences[0]!;
+  let group: typeof freeNodes = [];
+  const flushGroup = (): void => {
+    if (group.length === 0) return;
+    const groupBase = group[0]!.start;
+    const groupText = group.map((g) => g.node.textContent ?? '').join('');
+    let idx = groupText.indexOf(text);
+    while (idx >= 0) {
+      if (!wholeWord || isWordBoundary(groupText, idx, text.length)) {
+        const absStart = groupBase + idx;
+        const absEnd = absStart + text.length;
+        let startNode: Text | null = null;
+        let startOffset = 0;
+        let endNode: Text | null = null;
+        let endOffset = 0;
+        for (const n of group) {
+          if (!startNode && absStart >= n.start && absStart < n.end) {
+            startNode = n.node;
+            startOffset = absStart - n.start;
+          }
+          if (!endNode && absEnd > n.start && absEnd <= n.end) {
+            endNode = n.node;
+            endOffset = absEnd - n.start;
+          }
+          if (startNode && endNode) break;
+        }
+        if (startNode && endNode) {
+          const r = document.createRange();
+          r.setStart(startNode, startOffset);
+          r.setEnd(endNode, endOffset);
+          candidates.push({ cleanStart: absStart, range: r });
+        }
+      }
+      idx = groupText.indexOf(text, idx + 1);
+    }
+    group = [];
+  };
+
+  for (const n of freeNodes) {
+    const prev = group[group.length - 1];
+    if (prev && prev.end !== n.start) flushGroup();
+    group.push(n);
+  }
+  flushGroup();
+
+  if (candidates.length === 0) return null;
+
+  let chosen = candidates[0]!;
   if (afterOffset !== undefined) {
-    const target = Math.max(0, afterOffset - Math.floor(text.length / 2));
-    let best = Infinity;
-    for (const occ of occurrences) {
-      const dist = Math.abs(occ - target);
-      if (dist < best) {
-        best = dist;
-        idx = occ;
+    let bestDist = Infinity;
+    for (const cand of candidates) {
+      const dist = Math.abs(cand.cleanStart - afterOffset);
+      if (dist < bestDist) {
+        bestDist = dist;
+        chosen = cand;
       }
     }
-  }
-  const endIdx = idx + text.length;
-
-  let startNode: Text | null = null;
-  let startOffset = 0;
-  let endNode: Text | null = null;
-  let endOffset = 0;
-  for (const n of nodes) {
-    if (!startNode && idx >= n.start && idx < n.end) {
-      startNode = n.node;
-      startOffset = idx - n.start;
+    const allowedDrift = maxDrift ?? Math.max(8, text.length);
+    if (bestDist > allowedDrift) {
+      return null;
     }
-    if (!endNode && endIdx > n.start && endIdx <= n.end) {
-      endNode = n.node;
-      endOffset = endIdx - n.start;
-    }
-    if (startNode && endNode) break;
   }
-  if (!startNode || !endNode) return null;
 
-  const range = document.createRange();
-  range.setStart(startNode, startOffset);
-  range.setEnd(endNode, endOffset);
-  return range;
+  return chosen.range;
 }
 
 /**
@@ -312,11 +357,24 @@ export function charOffsetWithin(root: Node, node: Node, offset: number): number
  */
 export function siteCharOffsetWithin(root: Node, node: Node, offset: number): number {
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const countedHosts = new WeakSet<HTMLElement>();
   let pos = 0;
   while (walker.nextNode()) {
     const current = walker.currentNode as Text;
+    if (isHiddenByAncestor(current)) continue;
     if (current === node) return pos + Math.min(offset, current.data.length);
-    if (!isOwnUiNode(current)) pos += current.data.length;
+    const host = current.parentElement?.closest<HTMLElement>(OWN_UI_SELECTOR) ?? null;
+    if (host) {
+      if (!countedHosts.has(host)) {
+        countedHosts.add(host);
+        const origLen = host.classList.contains('ext-trans-loading')
+          ? (host.textContent?.length ?? 0)
+          : (host.dataset.originalText?.length ?? 0);
+        pos += origLen;
+      }
+      continue;
+    }
+    pos += current.data.length;
   }
   return 0;
 }
@@ -448,6 +506,7 @@ export function normalizeRange(range: Range): Range {
     } else if (
       child &&
       child.nodeType === Node.ELEMENT_NODE &&
+      !(child as Element).matches(OWN_UI_SELECTOR) &&
       inlineWrapperTags.has((child as Element).tagName.toUpperCase())
     ) {
       const t = firstTextNode(child);
@@ -467,6 +526,7 @@ export function normalizeRange(range: Range): Range {
     } else if (
       child &&
       child.nodeType === Node.ELEMENT_NODE &&
+      !(child as Element).matches(OWN_UI_SELECTOR) &&
       inlineWrapperTags.has((child as Element).tagName.toUpperCase())
     ) {
       const t = lastTextNode(child);

@@ -84,5 +84,6 @@ function setupHeightSync(): void {
 
 setupHeightSync();
 
-// Importa el popup original de 1409 sin modificar ni una línea
+// Importa el popup original de 1409 y aplica ajustes responsivos mobile-native
 import '../../vendor/1409/src/entrypoints/popup/main';
+import '../styles/iframe-mobile-polish.css';

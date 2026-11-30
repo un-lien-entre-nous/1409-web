@@ -55,6 +55,7 @@ export const activeContainers = new Set<HTMLElement>();
 // es responsabilidad de este módulo.
 setSupersedeHook((el) => {
   activeContainers.delete(el);
+  userRevertHook?.(el);
 });
 
 let userRevertHook: ((container: HTMLElement) => void) | null = null;

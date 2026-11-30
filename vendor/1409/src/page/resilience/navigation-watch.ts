@@ -54,6 +54,7 @@ export function installNavigationWatch(
   const probeMs = opts?.probeIntervalMs ?? DEFAULT_PROBE_INTERVAL_MS;
 
   const check = (): void => {
+    if (!target.location) return;
     const current = urlWithoutHash(target.location);
     if (current === lastUrl) return;
     lastUrl = current;
