@@ -52,7 +52,7 @@ import { attachBottomSheetGesture } from '../reader/sheet-gesture';
 import { DEMO_MARKDOWN } from '../reader/demo-content';
 
 const FIRST_BOOT_KEY = '__tr1409_web_initialized_v1';
-const TYPO_PREFS_KEY = '__tr1409_web_typo_v1';
+const TYPO_PREFS_KEY = '__tr1409_web_typo_v2';
 
 interface TypoPrefs {
   theme: 'light' | 'sepia' | 'dark';
@@ -64,14 +64,14 @@ interface TypoPrefs {
 const DEFAULT_TYPO: TypoPrefs = {
   theme: 'light',
   fontSize: 19,
-  fontFamily: 'serif',
+  fontFamily: 'sans',
   width: 'normal',
 };
 
 const THEME_CHROME_COLORS: Record<TypoPrefs['theme'], string> = {
-  light: '#f8f7f4',
-  sepia: '#f3ece0',
-  dark: '#0d0f14',
+  light: '#ffffff',
+  sepia: '#faf5eb',
+  dark: '#0f1623',
 };
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -121,7 +121,7 @@ export function readTypoPrefs(): TypoPrefs {
         typeof parsed.fontSize === 'number'
           ? Math.min(28, Math.max(14, parsed.fontSize))
           : 19,
-      fontFamily: parsed.fontFamily === 'sans' ? 'sans' : 'serif',
+      fontFamily: parsed.fontFamily === 'serif' ? 'serif' : 'sans',
       width: parsed.width === 'wide' ? 'wide' : 'normal',
     };
   } catch {
@@ -351,12 +351,13 @@ function renderDocumentIntoStage(
   const metaEl = $('docSourceMeta');
   metaEl.replaceChildren();
   const badge = document.createElement('span');
-  badge.className = 'kind-chip';
+  badge.className = `kind-badge ${doc.kind === 'zip' || doc.kind === 'url' ? 'kind-badge--pink' : 'kind-badge--blue'}`;
   badge.textContent = doc.kind.toUpperCase();
   metaEl.append(badge);
 
   const subParts = [doc.subtitle, doc.byline, formatReadingTime(doc.wordCount)].filter(Boolean);
   const sub = document.createElement('span');
+  sub.className = 'meta-pill';
   sub.textContent = subParts.join(' · ');
   metaEl.append(sub);
 
@@ -380,9 +381,10 @@ function renderDocumentIntoStage(
     tab.classList.toggle('is-active', tab.dataset.urlView === activeUrlView);
   }
 
+  const zipWrap = $('zipSelectWrap');
   const zipSelect = $<HTMLSelectElement>('zipEntrySelect');
   if (hasMultiZip && doc.zipEntries) {
-    zipSelect.classList.remove('is-hidden');
+    zipWrap.classList.remove('is-hidden');
     zipSelect.replaceChildren();
     for (const entry of doc.zipEntries) {
       const opt = document.createElement('option');
@@ -392,7 +394,7 @@ function renderDocumentIntoStage(
       zipSelect.append(opt);
     }
   } else {
-    zipSelect.classList.add('is-hidden');
+    zipWrap.classList.add('is-hidden');
   }
 
   $('openTocBtn').classList.toggle('is-hidden', activeToc.length === 0);
@@ -458,7 +460,7 @@ function renderLibraryItemsInto(
   container.replaceChildren();
   if (items.length === 0) {
     const empty = document.createElement('p');
-    empty.style.color = 'var(--r-muted)';
+    empty.style.color = 'var(--muted)';
     empty.style.fontSize = '13.5px';
     empty.textContent = 'Tus lecturas recientes aparecerán aquí.';
     container.append(empty);
@@ -466,41 +468,42 @@ function renderLibraryItemsInto(
   }
 
   for (const item of items) {
-    const row = document.createElement('div');
+    const row = document.createElement('article');
     row.className = 'library-item';
 
-    const main = document.createElement('div');
-    main.className = 'library-item-main';
+    const top = document.createElement('div');
+    top.className = 'library-item-top';
+
+    const chip = document.createElement('span');
+    chip.className = `kind-badge ${item.kind === 'zip' || item.kind === 'url' ? 'kind-badge--pink' : 'kind-badge--blue'}`;
+    chip.textContent = item.kind.toUpperCase();
+
+    const pct = Math.round((item.scrollProgress || 0) * 100);
+    const pill = document.createElement('span');
+    pill.className = 'meta-pill';
+    const pillParts = [formatReadingTime(item.wordCount)];
+    if (pct >= 3) pillParts.push(`${pct}%`);
+    pill.textContent = pillParts.join(' · ');
+    top.append(chip, pill);
 
     const title = document.createElement('div');
     title.className = 'library-item-title';
     title.textContent = item.title;
     title.title = item.title;
 
-    const meta = document.createElement('div');
-    meta.className = 'library-item-meta';
+    const bottom = document.createElement('div');
+    bottom.className = 'library-item-bottom';
 
-    const chip = document.createElement('span');
-    chip.className = 'kind-chip';
-    chip.textContent = item.kind;
-
-    const pct = Math.round((item.scrollProgress || 0) * 100);
     const relTime = formatRelativeTime(item.updatedAt);
     const info = document.createElement('span');
     info.className = 'library-item-sub';
-    const parts = [item.subtitle, formatReadingTime(item.wordCount), relTime];
-    if (pct >= 3) parts.push(`${pct}%`);
-    info.textContent = parts.filter(Boolean).join(' · ');
-
-    meta.append(chip, info);
-    main.append(title, meta);
+    info.textContent = [item.subtitle, relTime].filter(Boolean).join(' · ');
 
     const delBtn = document.createElement('button');
     delBtn.type = 'button';
     delBtn.className = 'library-delete-btn';
     delBtn.setAttribute('aria-label', `Eliminar ${item.title}`);
-    delBtn.title = 'Eliminar';
-    delBtn.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg>`;
+    delBtn.textContent = 'Eliminar';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       void deleteDocumentRecord(item.id).then(async () => {
@@ -511,6 +514,8 @@ function renderLibraryItemsInto(
       });
     });
 
+    bottom.append(info, delBtn);
+
     row.addEventListener('click', () => {
       void getDocumentRecord(item.id).then((full) => {
         if (!full) return;
@@ -520,7 +525,7 @@ function renderLibraryItemsInto(
       });
     });
 
-    row.append(main, delBtn);
+    row.append(top, title, bottom);
 
     if (pct >= 2) {
       const bar = document.createElement('div');
@@ -542,6 +547,7 @@ async function refreshHomeLibraryUi(): Promise<void> {
   const listEl = $('homeLibraryList');
   section.classList.toggle('is-hidden', items.length === 0);
   if (items.length > 0) {
+    $('libraryCountLabel').textContent = `${items.length} ${items.length === 1 ? 'lectura guardada' : 'lecturas guardadas'}`;
     renderLibraryItemsInto(listEl, items.slice(0, 12));
   }
 }
@@ -617,6 +623,7 @@ function openExtensionSheet(panel: 'vocabulary' | 'options'): void {
   const body = $('sheetScrollBody');
 
   sheet.classList.remove('is-narrow');
+  sheet.classList.add('is-iframe-mode');
   body.classList.add('is-hidden');
   iframe.classList.remove('is-hidden');
 
@@ -636,6 +643,7 @@ async function openLibrarySheet(): Promise<void> {
   const body = $('sheetScrollBody');
 
   sheet.classList.add('is-narrow');
+  sheet.classList.remove('is-iframe-mode');
   iframe.classList.add('is-hidden');
   body.classList.remove('is-hidden');
   $('sheetTitle').textContent = 'Biblioteca';
@@ -656,6 +664,7 @@ function openTocSheet(): void {
   const body = $('sheetScrollBody');
 
   sheet.classList.add('is-narrow');
+  sheet.classList.remove('is-iframe-mode');
   iframe.classList.add('is-hidden');
   body.classList.remove('is-hidden');
   $('sheetTitle').textContent = 'Índice';
@@ -1004,24 +1013,24 @@ async function boot(): Promise<void> {
     const hasContent = val.trim().length > 0;
 
     composerInput.style.height = 'auto';
-    composerInput.style.height = `${Math.min(200, Math.max(76, composerInput.scrollHeight))}px`;
+    composerInput.style.height = `${Math.min(200, Math.max(82, composerInput.scrollHeight))}px`;
 
     clearBtn.classList.toggle('is-hidden', !hasContent);
     submitBtn.classList.toggle('is-idle', !hasContent);
 
     if (!hasContent) {
       modeBadge.textContent = 'URL · Markdown · Texto';
-      modeBadge.className = 'composer-detect-pill';
-      submitLabel.textContent = 'Abrir lectura';
+      modeBadge.className = 'field-badge';
+      submitLabel.textContent = 'Abrir en lector';
       $('composerStatus').textContent = '';
     } else if (isLikelySingleUrlInput(val)) {
       modeBadge.textContent = 'Enlace web';
-      modeBadge.className = 'composer-detect-pill is-url';
-      submitLabel.textContent = 'Abrir enlace';
+      modeBadge.className = 'field-badge is-url';
+      submitLabel.textContent = 'Abrir URL';
     } else {
       modeBadge.textContent = 'Markdown · Texto';
-      modeBadge.className = 'composer-detect-pill is-text';
-      submitLabel.textContent = 'Leer ahora';
+      modeBadge.className = 'field-badge is-text';
+      submitLabel.textContent = 'Leer texto';
     }
   };
 
