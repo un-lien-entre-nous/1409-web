@@ -1,4 +1,4 @@
-/* Modal Texto en foco (<dialog data-ct-focus>) — geometría 1409 (1.5px solid accent) + entrada Emil */
+/* Modal Texto en foco (<dialog data-ct-focus>) — elevación limpia estilo Apple/Emil */
 dialog[data-ct-focus] {
   all: initial !important;
   position: fixed !important;
@@ -9,12 +9,13 @@ dialog[data-ct-focus] {
   width: fit-content !important;
   height: fit-content !important;
   min-width: 0 !important;
-  max-width: min(820px, calc(100vw - 32px)) !important;
-  max-height: calc(100dvh - 36px) !important;
+  max-width: min(760px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 40px) !important;
   overflow: auto !important;
   padding: 22px 20px !important;
-  border: 1.5px solid var(--ct-focus-accent, #499bff) !important;
-  border-radius: 14px !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
   background: var(--ct-focus-bg) !important;
   color: var(--ct-focus-ink) !important;
   color-scheme: var(--ct-focus-color-scheme) !important;
@@ -36,8 +37,8 @@ dialog[data-ct-focus] {
   opacity: 1;
   transform: scale(1);
   transition:
-    opacity 190ms cubic-bezier(0.23, 1, 0.32, 1),
-    transform 190ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1) !important;
   @starting-style {
     opacity: 0;
     transform: scale(0.96);
@@ -50,8 +51,8 @@ dialog[data-ct-focus]:not([open]) {
 
 dialog[data-ct-focus]::backdrop {
   background: var(--ct-focus-veil) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
 }
 
 dialog[data-ct-focus] > [data-ct-focus-text] {

@@ -1,5 +1,3 @@
-/* content/style.css — Fidelidad 1409 inline (#0645ad / #6cb4ff) + ergonomía táctil Emil */
-
 .ext-trans-container,
 .ext-trans-fluid-container {
   font-family: inherit;
@@ -12,80 +10,102 @@
   -webkit-tap-highlight-color: transparent;
   display: inline;
   cursor: pointer;
+  border-radius: var(--ext-trans-hover-radius, 4px);
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
   transition: color 180ms ease, background-color 180ms ease;
 }
 
+/* Hover acotado solo a punteros finos (evita hover pegado tras tocar en iOS/Android) */
 @media (hover: hover) and (pointer: fine) {
   .ext-trans-container:hover,
   .ext-trans-fluid-container:hover {
-    background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.05));
-    border-radius: var(--ext-trans-hover-radius, 3px);
+    background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.055));
   }
 }
 
+/* Anotación bilingüe sutil: tinte editorial suave para no confundirse con enlaces web */
 .ext-trans-container.ext-trans-flipped,
 .ext-trans-fluid-container.ext-trans-fluid-flipped {
-  color: var(--ext-trans-color, #0645ad);
+  color: var(--ext-trans-color, #0b44c2);
   font-weight: var(--ext-trans-font-weight, 500);
+  background-color: color-mix(in srgb, currentColor 6.5%, transparent);
+  padding: 0.03em 0.16em;
+  margin: 0 -0.04em;
 }
 
 a[href] .ext-trans-container.ext-trans-flipped,
 a[href] .ext-trans-fluid-container.ext-trans-fluid-flipped {
   text-decoration: underline;
-  text-underline-offset: 0.1em;
+  text-underline-offset: 0.14em;
 }
 
 :root[data-ext-original-marker] {
-  --ext-marker-ink: color-mix(in srgb, var(--ext-trans-marker-color, #0645ad) 60%, transparent);
-  --ext-marker-hl: color-mix(in srgb, var(--ext-trans-marker-color, #0645ad) 14%, transparent);
+  --ext-marker-ink: color-mix(in srgb, var(--ext-trans-marker-color, #0b44c2) 55%, transparent);
+  --ext-marker-hl: color-mix(in srgb, var(--ext-trans-marker-color, #0b44c2) 13%, transparent);
 }
 
 :root[data-ext-original-marker='dotted'] .ext-trans-container:not(.ext-trans-flipped),
 :root[data-ext-original-marker='dotted'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline dotted var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.1em;
+  text-underline-offset: 0.14em;
 }
 
 :root[data-ext-original-marker='dashed'] .ext-trans-container:not(.ext-trans-flipped),
 :root[data-ext-original-marker='dashed'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline dashed var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.1em;
+  text-underline-offset: 0.14em;
 }
 
 :root[data-ext-original-marker='underline'] .ext-trans-container:not(.ext-trans-flipped),
 :root[data-ext-original-marker='underline'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline solid var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.1em;
+  text-underline-offset: 0.14em;
 }
 
 :root[data-ext-original-marker='highlight'] .ext-trans-container:not(.ext-trans-flipped),
 :root[data-ext-original-marker='highlight'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   padding: 0.03em 0.16em;
   background-color: var(--ext-marker-hl);
-  border-radius: 0.2em;
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
 }
 
 .ext-trans-loading {
-  background: rgba(73, 155, 255, 0.16);
+  background: rgba(11, 68, 194, 0.11);
   border-radius: 4px;
-  animation: ext-trans-pulse 1s ease-in-out infinite;
+  padding: 0.02em 0.1em;
+  animation: ext-trans-pulse 950ms ease-in-out infinite;
 }
 
 @keyframes ext-trans-pulse {
-  0%, 100% { background: rgba(73, 155, 255, 0.08); }
-  50% { background: rgba(73, 155, 255, 0.24); }
+  0%, 100% { background: rgba(11, 68, 194, 0.06); }
+  50% { background: rgba(11, 68, 194, 0.17); }
+}
+
+/* Contraste adaptado a Sepia y Noche del lector */
+html[data-reader-theme='sepia'] .ext-trans-container.ext-trans-flipped,
+html[data-reader-theme='sepia'] .ext-trans-fluid-container.ext-trans-fluid-flipped {
+  color: #1148be;
+  background-color: rgba(17, 72, 190, 0.075);
 }
 
 html[data-reader-theme='dark'] .ext-trans-container.ext-trans-flipped,
 html[data-reader-theme='dark'] .ext-trans-fluid-container.ext-trans-fluid-flipped {
-  color: #6cb4ff;
+  color: #7ab8ff;
+  background-color: rgba(122, 184, 255, 0.11);
+}
+
+html[data-reader-theme='dark'] .ext-trans-loading {
+  animation-name: ext-trans-pulse-dark;
+}
+
+@keyframes ext-trans-pulse-dark {
+  0%, 100% { background: rgba(122, 184, 255, 0.08); }
+  50% { background: rgba(122, 184, 255, 0.22); }
 }
 
 html[data-reader-theme='dark'][data-ext-original-marker] {
-  --ext-marker-ink: color-mix(in srgb, #6cb4ff 65%, transparent);
-  --ext-marker-hl: color-mix(in srgb, #6cb4ff 22%, transparent);
+  --ext-marker-ink: color-mix(in srgb, #7ab8ff 65%, transparent);
+  --ext-marker-hl: color-mix(in srgb, #7ab8ff 20%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -95,25 +115,26 @@ html[data-reader-theme='dark'][data-ext-original-marker] {
   }
 }
 
-/* Aviso flotante con estética 1409 (borde 1.5px #499bff sobre superficie blanca/oscura) */
+/* Toast flotante estilo Sonner — z-index 960 (sobre el dock 880, siempre bajo las hojas 1300) */
 .ext-page-trans-badge {
   position: fixed;
-  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
   left: 50%;
   transform: translate3d(-50%, 8px, 0) scale(0.97);
   z-index: 960;
-  max-width: min(320px, calc(100vw - 24px));
-  padding: 7px 14px;
-  border-radius: 10px;
-  border: 1.5px solid #499bff;
-  background: var(--r-surface, #ffffff);
-  color: #499bff;
-  font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  max-width: min(320px, calc(100vw - 28px));
+  padding: 8px 13px;
+  border-radius: 12px;
+  background: rgba(18, 21, 29, 0.93);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  color: #f8fafc;
+  font-family: -apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif;
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 8px 22px rgba(73, 155, 255, 0.16);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.1);
   pointer-events: none;
   opacity: 0;
   transition:

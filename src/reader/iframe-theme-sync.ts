@@ -4,7 +4,7 @@
  * opciones, evitando destellos blancos y unificando el lenguaje visual.
  */
 
-const TYPO_PREFS_KEY = '__tr1409_web_typo_v2';
+const TYPO_PREFS_KEY = '__tr1409_web_typo_v1';
 
 export function installIframeThemeSync(): void {
   const root = document.documentElement;
