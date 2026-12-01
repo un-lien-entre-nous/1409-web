@@ -89,45 +89,28 @@ export function mountHistory(doc: Document, send: Send): void {
       for (const source of entry.sources ?? []) {
         const url = historyWebUrl(source.url);
         if (!url) continue;
-        const parsedUrl = new URL(url);
-        const qExternal = parsedUrl.searchParams.get('url');
-        const isLocalDoc = parsedUrl.searchParams.has('doc');
-        const readableLabel =
-          source.title?.trim() ||
-          (qExternal ? qExternal.replace(/^https?:\/\/(www\.)?/, '') : url);
-
         const item = doc.createElement('li');
         const link = doc.createElement('a');
         link.className = 'source-link';
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.title = readableLabel;
+        link.title = url;
         const fallback = doc.createElement('span');
         fallback.className = 'source-icon-fallback';
         fallback.setAttribute('aria-hidden', 'true');
-        fallback.textContent = isLocalDoc
-          ? '¶'
-          : (qExternal ? new URL(qExternal).hostname : parsedUrl.hostname).charAt(0).toUpperCase();
-
-        const validFav = historyWebUrl(source.faviconUrl);
-        if (validFav && !isLocalDoc) {
-          const image = doc.createElement('img');
-          image.src = validFav;
-          image.alt = '';
-          image.width = 16;
-          image.height = 16;
-          image.loading = 'lazy';
-          image.referrerPolicy = 'no-referrer';
-          image.addEventListener('error', () => image.replaceWith(fallback), { once: true });
-          link.append(image);
-        } else {
-          link.append(fallback);
-        }
-
+        fallback.textContent = new URL(url).hostname.charAt(0).toUpperCase();
+        const image = doc.createElement('img');
+        image.src = historyWebUrl(source.faviconUrl) ?? new URL('/favicon.ico', url).href;
+        image.alt = '';
+        image.width = 16;
+        image.height = 16;
+        image.loading = 'lazy';
+        image.referrerPolicy = 'no-referrer';
+        image.addEventListener('error', () => image.replaceWith(fallback), { once: true });
         const label = doc.createElement('span');
-        label.textContent = readableLabel;
-        link.append(label);
+        label.textContent = url;
+        link.append(image, label);
         item.append(link);
         sources.append(item);
       }

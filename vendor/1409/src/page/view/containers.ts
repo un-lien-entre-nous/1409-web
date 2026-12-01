@@ -209,7 +209,7 @@ export function discardContainersWithin(root: Element): void {
   });
 }
 
-/** Fundido con desenfoque sutil (Emil Kowalski crossfade blur): oculta → swap → muestra. */
+/** Fundido: oculta → swap de texto/dataset/clase → muestra → limpia estilos. */
 function fadeSwap(
   el: HTMLElement,
   flippedClass: string,
@@ -217,23 +217,13 @@ function fadeSwap(
   nextShowing: 'front' | 'back',
   flipClassOn: boolean,
 ): void {
-  const reduceMotion =
-    typeof window !== 'undefined' &&
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  el.style.transition = reduceMotion
-    ? 'opacity 0.14s ease'
-    : 'opacity 0.15s cubic-bezier(0.23, 1, 0.32, 1), filter 0.15s ease';
-  el.style.opacity = '0.12';
-  if (!reduceMotion) el.style.filter = 'blur(1.8px)';
-
+  el.style.transition = 'opacity 0.15s ease';
+  el.style.opacity = '0';
   setTimeout(() => {
     el.textContent = nextText;
     el.dataset.showing = nextShowing;
     el.classList.toggle(flippedClass, flipClassOn);
     el.style.opacity = '1';
-    el.style.filter = 'blur(0px)';
     // Auto-mutación diferida: re-baselinear firmas de hermanos (contrato
     // origin-aware — el swap cambia el texto que otros contenedores ven).
     // Alcance: SOLO los hermanos de este contenedor.
@@ -241,8 +231,6 @@ function fadeSwap(
   }, FADE_MS);
   setTimeout(() => {
     el.style.transition = '';
-    el.style.filter = '';
-    el.style.opacity = '';
   }, TOTAL_FLIP_MS);
 }
 

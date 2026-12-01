@@ -1,8 +1,7 @@
 /**
  * reader-main.ts — Aplicación principal del Lector Web con 1409 integrado,
- * rediseñada bajo los principios de Emil Kowalski (`emil-design-eng`,
- * `apple-design`, `mobile-native`, `animate`, `choreograph`, `gestures`,
- * `break-ui`) para iPhone 11 @ 125% zoom (~331 × 717 px) y escritorio.
+ * rediseñada con los principios de Emil Kowalski (mobile-native, gestures,
+ * apple-design, emil-design-eng y break-ui) para iPhone 11 @ 125% zoom y PC.
  */
 
 import 'katex/dist/katex.min.css';
@@ -69,9 +68,9 @@ const DEFAULT_TYPO: TypoPrefs = {
 };
 
 const THEME_CHROME_COLORS: Record<TypoPrefs['theme'], string> = {
-  light: '#f8f7f4',
-  sepia: '#f3ece0',
-  dark: '#0d0f14',
+  light: '#faf9f6',
+  sepia: '#f4ede1',
+  dark: '#0c0e13',
 };
 
 const $ = <T extends HTMLElement>(id: string): T => {
@@ -94,13 +93,6 @@ function revokeCurrentZipUrls(): void {
   }
 }
 
-/** Limpia cualquier toast flotante antes de abrir una hoja para evitar solapamientos. */
-function dismissTransientBadges(): void {
-  for (const el of document.querySelectorAll('.ext-page-trans-badge')) {
-    el.remove();
-  }
-}
-
 /** Detecta si la entrada de la bandeja unificada es una URL web de una sola línea. */
 export function isLikelySingleUrlInput(raw: string): boolean {
   const trimmed = raw.trim();
@@ -109,7 +101,7 @@ export function isLikelySingleUrlInput(raw: string): boolean {
   return /^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(trimmed);
 }
 
-export function readTypoPrefs(): TypoPrefs {
+function readTypoPrefs(): TypoPrefs {
   try {
     const raw = localStorage.getItem(TYPO_PREFS_KEY);
     if (!raw) return { ...DEFAULT_TYPO };
@@ -129,21 +121,6 @@ export function readTypoPrefs(): TypoPrefs {
   }
 }
 
-/** Propaga el tema del lector a los iframes embebidos (popup, vocabulario, opciones). */
-function broadcastThemeToIframes(theme: TypoPrefs['theme']): void {
-  for (const id of ['popupIframe', 'sheetIframe']) {
-    const frame = document.getElementById(id) as HTMLIFrameElement | null;
-    try {
-      if (frame?.contentDocument?.documentElement) {
-        frame.contentDocument.documentElement.dataset.readerTheme = theme;
-      }
-      frame?.contentWindow?.postMessage({ type: 'tr1409:reader-theme', theme }, '*');
-    } catch {
-      // ignore
-    }
-  }
-}
-
 function applyTypoPrefs(prefs: TypoPrefs): void {
   const root = document.documentElement;
   root.dataset.readerTheme = prefs.theme;
@@ -152,6 +129,7 @@ function applyTypoPrefs(prefs: TypoPrefs): void {
   root.style.setProperty('--r-font-size', `${prefs.fontSize}px`);
   $('fontSizeReadout').textContent = String(prefs.fontSize);
 
+  // Sincronizar el color de la barra de estado de Safari / PWA con el papel activo
   const chromeColor = THEME_CHROME_COLORS[prefs.theme];
   for (const metaId of ['metaThemeLight', 'metaThemeDark']) {
     document.getElementById(metaId)?.setAttribute('content', chromeColor);
@@ -172,8 +150,6 @@ function applyTypoPrefs(prefs: TypoPrefs): void {
   } catch {
     // ignore
   }
-
-  broadcastThemeToIframes(prefs.theme);
 }
 
 function updateLiveBadge(cfg: {
@@ -187,7 +163,7 @@ function updateLiveBadge(cfg: {
   const src = String(cfg.sourceLang || 'auto').toUpperCase();
   const tgt = String(cfg.targetLang || 'es').toUpperCase();
   btn.classList.toggle('is-disabled', !enabled);
-  pair.textContent = enabled ? `${src}→${tgt}` : 'OFF';
+  pair.textContent = enabled ? `${src}·${tgt}` : 'OFF';
 }
 
 function setRouteQuery(params: Record<string, string | null>, replace = false): void {
@@ -206,39 +182,13 @@ function setRouteQuery(params: Record<string, string | null>, replace = false): 
 
 function syncAutoPageButtonUi(): void {
   const btn = $('autoPageBtn');
-  btn.classList.toggle('is-active', isAutoPageEnabled());
+  const active = isAutoPageEnabled();
+  btn.classList.toggle('is-active', active);
 }
 
-function syncFlipButtonState(): void {
-  const flipBtn = $('flipAllBtn');
-  const count = document.querySelectorAll(
-    '#readerArticle .ext-trans-container, #readerArticle .ext-trans-fluid-container',
-  ).length;
-  flipBtn.dataset.empty = count === 0 ? '1' : '0';
-  flipBtn.classList.toggle('is-showing-original', count > 0 && !allFacesFlippedBack);
-}
-
-function formatReadingTime(wordCount: number): string {
-  const words = Math.max(0, wordCount);
-  if (words < 120) {
-    const formatted = new Intl.NumberFormat('es').format(words);
-    return `${formatted} ${words === 1 ? 'palabra' : 'palabras'}`;
-  }
-  const mins = Math.max(1, Math.round(words / 210));
-  return `${mins} min`;
-}
-
-function formatRelativeTime(ts: number): string {
-  if (!Number.isFinite(ts) || ts <= 0) return '';
-  const diffMin = Math.floor((Date.now() - ts) / 60000);
-  if (diffMin < 2) return 'Ahora';
-  if (diffMin < 60) return `Hace ${diffMin} min`;
-  const diffHours = Math.floor(diffMin / 60);
-  if (diffHours < 24) return `Hace ${diffHours} h`;
-  const diffDays = Math.floor(diffHours / 24);
-  if (diffDays === 1) return 'Ayer';
-  if (diffDays < 7) return `Hace ${diffDays} días`;
-  return new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' }).format(new Date(ts));
+function formatWordsLabel(count: number): string {
+  const formatted = new Intl.NumberFormat('es').format(Math.max(0, count));
+  return `${formatted} ${count === 1 ? 'palabra' : 'palabras'}`;
 }
 
 function renderDocumentIntoStage(
@@ -249,7 +199,6 @@ function renderDocumentIntoStage(
   syncAutoPageButtonUi();
   revertAllTranslations();
   revokeCurrentZipUrls();
-  allFacesFlippedBack = true;
 
   activeDoc = doc;
   let titleToShow = doc.title;
@@ -337,10 +286,8 @@ function renderDocumentIntoStage(
   }
 
   document.body.dataset.reading = '1';
-  delete document.body.dataset.dockHidden;
   $('navHomeLabel').textContent = 'Inicio';
   $('openTypoBtn').classList.remove('is-hidden');
-  $('openLibraryBtn').classList.remove('is-hidden');
 
   document.title = `${titleToShow} · 1409`;
   $('topbarDocTitle').textContent = titleToShow;
@@ -355,9 +302,8 @@ function renderDocumentIntoStage(
   badge.textContent = doc.kind.toUpperCase();
   metaEl.append(badge);
 
-  const subParts = [doc.subtitle, doc.byline, formatReadingTime(doc.wordCount)].filter(Boolean);
   const sub = document.createElement('span');
-  sub.textContent = subParts.join(' · ');
+  sub.textContent = doc.byline ? `${doc.subtitle} · ${doc.byline}` : doc.subtitle;
   metaEl.append(sub);
 
   if (doc.kind === 'url' && doc.sourceUrl) {
@@ -365,23 +311,21 @@ function renderDocumentIntoStage(
     extLink.href = doc.sourceUrl;
     extLink.target = '_blank';
     extLink.rel = 'noopener noreferrer';
-    extLink.className = 'reader-source-link';
     extLink.textContent = 'Original ↗';
+    extLink.style.color = 'var(--r-klein)';
+    extLink.style.fontWeight = '600';
+    extLink.style.textDecoration = 'none';
     metaEl.append(extLink);
   }
 
-  const isUrlDoc = doc.kind === 'url';
-  const hasMultiZip = Boolean(doc.kind === 'zip' && doc.zipEntries && doc.zipEntries.length > 1);
-  $('readerControlsBar').classList.toggle('is-hidden', !isUrlDoc && !hasMultiZip);
-
   const urlTabs = $('urlViewTabs');
-  urlTabs.classList.toggle('is-hidden', !isUrlDoc);
+  urlTabs.classList.toggle('is-hidden', doc.kind !== 'url');
   for (const tab of urlTabs.querySelectorAll<HTMLButtonElement>('button[data-url-view]')) {
     tab.classList.toggle('is-active', tab.dataset.urlView === activeUrlView);
   }
 
   const zipSelect = $<HTMLSelectElement>('zipEntrySelect');
-  if (hasMultiZip && doc.zipEntries) {
+  if (doc.kind === 'zip' && doc.zipEntries && doc.zipEntries.length > 1) {
     zipSelect.classList.remove('is-hidden');
     zipSelect.replaceChildren();
     for (const entry of doc.zipEntries) {
@@ -396,10 +340,8 @@ function renderDocumentIntoStage(
   }
 
   $('openTocBtn').classList.toggle('is-hidden', activeToc.length === 0);
-  syncFlipButtonState();
 
   $('homeHub').classList.add('is-hidden');
-  delete $('homeHub').dataset.initialWave;
   $('readerStage').classList.remove('is-hidden');
   $('readerDock').classList.remove('is-hidden');
 
@@ -433,11 +375,8 @@ function showHomeHub(pushHistory = true): void {
   }
 
   delete document.body.dataset.reading;
-  delete document.body.dataset.dockHidden;
-  delete document.body.dataset.scrolled;
   $('navHomeLabel').textContent = 'Lector';
   $('openTypoBtn').classList.add('is-hidden');
-  $('openLibraryBtn').classList.add('is-hidden');
 
   document.title = '1409 · Lector';
   $('topbarDocTitle').textContent = '';
@@ -485,11 +424,10 @@ function renderLibraryItemsInto(
     chip.textContent = item.kind;
 
     const pct = Math.round((item.scrollProgress || 0) * 100);
-    const relTime = formatRelativeTime(item.updatedAt);
     const info = document.createElement('span');
     info.className = 'library-item-sub';
-    const parts = [item.subtitle, formatReadingTime(item.wordCount), relTime];
-    if (pct >= 3) parts.push(`${pct}%`);
+    const parts = [item.subtitle, formatWordsLabel(item.wordCount)];
+    if (pct > 0) parts.push(`${pct}%`);
     info.textContent = parts.filter(Boolean).join(' · ');
 
     meta.append(chip, info);
@@ -500,7 +438,7 @@ function renderLibraryItemsInto(
     delBtn.className = 'library-delete-btn';
     delBtn.setAttribute('aria-label', `Eliminar ${item.title}`);
     delBtn.title = 'Eliminar';
-    delBtn.innerHTML = `<svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true"><path d="M3.5 3.5l7 7M10.5 3.5l-7 7"/></svg>`;
+    delBtn.textContent = '✕';
     delBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       void deleteDocumentRecord(item.id).then(async () => {
@@ -521,17 +459,6 @@ function renderLibraryItemsInto(
     });
 
     row.append(main, delBtn);
-
-    if (pct >= 2) {
-      const bar = document.createElement('div');
-      bar.className = 'library-item-progress';
-      bar.setAttribute('aria-hidden', 'true');
-      const fill = document.createElement('span');
-      fill.style.width = `${Math.min(100, pct)}%`;
-      bar.append(fill);
-      row.append(bar);
-    }
-
     container.append(row);
   }
 }
@@ -556,12 +483,7 @@ function ensurePopupLoaded(): void {
   const iframe = $<HTMLIFrameElement>('popupIframe');
   if (!popupPreloaded) {
     popupPreloaded = true;
-    iframe.addEventListener('load', () => {
-      broadcastThemeToIframes(readTypoPrefs().theme);
-    });
     iframe.src = './popup.html';
-  } else {
-    broadcastThemeToIframes(readTypoPrefs().theme);
   }
 }
 
@@ -591,7 +513,6 @@ function togglePopupPopover(): void {
   const opening = pop.dataset.open !== 'true';
   closeAllOverlays();
   if (opening) {
-    dismissTransientBadges();
     ensurePopupLoaded();
     setOverlayState(pop, true);
     syncBackdropState();
@@ -603,7 +524,6 @@ function toggleTypoPopover(): void {
   const opening = typo.dataset.open !== 'true';
   closeAllOverlays();
   if (opening) {
-    dismissTransientBadges();
     setOverlayState(typo, true);
     syncBackdropState();
   }
@@ -611,7 +531,6 @@ function toggleTypoPopover(): void {
 
 function openExtensionSheet(panel: 'vocabulary' | 'options'): void {
   closeAllOverlays();
-  dismissTransientBadges();
   const sheet = $('sheetPanel');
   const iframe = $<HTMLIFrameElement>('sheetIframe');
   const body = $('sheetScrollBody');
@@ -621,7 +540,6 @@ function openExtensionSheet(panel: 'vocabulary' | 'options'): void {
   iframe.classList.remove('is-hidden');
 
   $('sheetTitle').textContent = panel === 'vocabulary' ? 'Mi vocabulario' : 'Opciones';
-  iframe.onload = () => broadcastThemeToIframes(readTypoPrefs().theme);
   iframe.src = panel === 'vocabulary' ? './vocabulary.html' : './options.html';
 
   setOverlayState(sheet, true);
@@ -630,7 +548,6 @@ function openExtensionSheet(panel: 'vocabulary' | 'options'): void {
 
 async function openLibrarySheet(): Promise<void> {
   closeAllOverlays();
-  dismissTransientBadges();
   const sheet = $('sheetPanel');
   const iframe = $<HTMLIFrameElement>('sheetIframe');
   const body = $('sheetScrollBody');
@@ -650,7 +567,6 @@ async function openLibrarySheet(): Promise<void> {
 function openTocSheet(): void {
   if (activeToc.length === 0) return;
   closeAllOverlays();
-  dismissTransientBadges();
   const sheet = $('sheetPanel');
   const iframe = $<HTMLIFrameElement>('sheetIframe');
   const body = $('sheetScrollBody');
@@ -681,11 +597,7 @@ function openTocSheet(): void {
 // Flujos de apertura: URL, ZIP OCR / Archivo local, Texto o Markdown
 // ---------------------------------------------------------------------------
 
-async function openExternalUrl(
-  rawUrl: string,
-  pushHistory = true,
-  resetComposerUi?: () => void,
-): Promise<void> {
+async function openExternalUrl(rawUrl: string, pushHistory = true): Promise<void> {
   const statusEl = $('composerStatus');
   const submitBtn = $<HTMLButtonElement>('composerSubmitBtn');
   statusEl.classList.remove('is-error');
@@ -722,7 +634,6 @@ async function openExternalUrl(
 
     await saveDocumentRecord(record);
     $<HTMLTextAreaElement>('composerInput').value = '';
-    resetComposerUi?.();
     activeUrlView = 'reader';
     renderDocumentIntoStage(record, { pushHistory });
   } catch (err) {
@@ -743,12 +654,12 @@ async function handleUploadedFile(file: File): Promise<void> {
   if (lowerName.endsWith('.pdf') || file.type === 'application/pdf') {
     statusEl.classList.add('is-error');
     statusEl.textContent =
-      'El OCR directo de PDF se activará al conectar tu API. Por ahora importa el paquete .zip o .md.';
+      'El OCR directo de PDF se activará cuando conectes tu API. Por ahora sube el paquete .zip o archivo .md.';
     return;
   }
 
   try {
-    statusEl.textContent = `Importando ${file.name}…`;
+    statusEl.textContent = `Abriendo ${file.name}…`;
     const now = Date.now();
     const baseTitle = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim() || file.name;
 
@@ -763,7 +674,7 @@ async function handleUploadedFile(file: File): Promise<void> {
           : finalizeRenderedHtml(firstEntry.content, baseTitle);
 
       const subtitleParts = [file.name];
-      if (zipPkg.entries.length > 1) subtitleParts.push(`${zipPkg.entries.length} archivos`);
+      if (zipPkg.entries.length > 1) subtitleParts.push(`${zipPkg.entries.length} docs`);
       if (zipPkg.assets.length > 0) {
         subtitleParts.push(
           `${zipPkg.assets.length} ${zipPkg.assets.length === 1 ? 'imagen' : 'imágenes'}`,
@@ -832,11 +743,7 @@ async function handleUploadedFile(file: File): Promise<void> {
   }
 }
 
-async function openComposerInput(
-  rawInput: string,
-  customTitle?: string,
-  resetComposerUi?: () => void,
-): Promise<void> {
+async function openComposerInput(rawInput: string, customTitle?: string): Promise<void> {
   const trimmed = rawInput.trim();
   if (!trimmed) {
     $<HTMLTextAreaElement>('composerInput').focus();
@@ -844,7 +751,7 @@ async function openComposerInput(
   }
 
   if (!customTitle && isLikelySingleUrlInput(trimmed)) {
-    await openExternalUrl(trimmed, true, resetComposerUi);
+    await openExternalUrl(trimmed);
     return;
   }
 
@@ -878,7 +785,6 @@ async function openComposerInput(
 
   await saveDocumentRecord(record);
   $<HTMLTextAreaElement>('composerInput').value = '';
-  resetComposerUi?.();
   renderDocumentIntoStage(record);
 }
 
@@ -908,10 +814,7 @@ async function boot(): Promise<void> {
     getSenderMeta: () => ({
       url: window.location.href,
       frameId: 0,
-      tab: {
-        title: activeDoc?.title || undefined,
-        favIconUrl: activeDoc?.faviconUrl || undefined,
-      },
+      tab: activeDoc?.faviconUrl ? { favIconUrl: activeDoc.faviconUrl } : undefined,
     }),
   };
 
@@ -938,13 +841,7 @@ async function boot(): Promise<void> {
     }
   });
 
-  // Observar mutaciones en #readerArticle para mantener actualizado el botón de voltear
-  const articleObserver = new MutationObserver(() => {
-    if (activeDoc) syncFlipButtonState();
-  });
-  articleObserver.observe($('readerArticle'), { childList: true, subtree: true });
-
-  // Control segmentado Palabra | Oración (la pastilla deslizante da confirmación inmediata sin toast redundante)
+  // Control segmentado Palabra | Oración en el dock flotante
   const updateDblTapUi = (mode: DoubleTapMode): void => {
     $('dblTapSegmented').dataset.mode = mode;
     $('modeWordBtn').classList.toggle('is-active', mode === 'word');
@@ -992,76 +889,6 @@ async function boot(): Promise<void> {
     isEnabled: isMobileViewport,
   });
 
-  // Bandeja unificada inteligente con auto-grow limpio (sin barra '//' nativa)
-  const composerInput = $<HTMLTextAreaElement>('composerInput');
-  const modeBadge = $('composerModeBadge');
-  const submitBtn = $<HTMLButtonElement>('composerSubmitBtn');
-  const submitLabel = $('composerSubmitLabel');
-  const clearBtn = $('composerClearBtn');
-
-  const syncComposerIntent = (): void => {
-    const val = composerInput.value;
-    const hasContent = val.trim().length > 0;
-
-    composerInput.style.height = 'auto';
-    composerInput.style.height = `${Math.min(200, Math.max(76, composerInput.scrollHeight))}px`;
-
-    clearBtn.classList.toggle('is-hidden', !hasContent);
-    submitBtn.classList.toggle('is-idle', !hasContent);
-
-    if (!hasContent) {
-      modeBadge.textContent = 'URL · Markdown · Texto';
-      modeBadge.className = 'composer-detect-pill';
-      submitLabel.textContent = 'Abrir lectura';
-      $('composerStatus').textContent = '';
-    } else if (isLikelySingleUrlInput(val)) {
-      modeBadge.textContent = 'Enlace web';
-      modeBadge.className = 'composer-detect-pill is-url';
-      submitLabel.textContent = 'Abrir enlace';
-    } else {
-      modeBadge.textContent = 'Markdown · Texto';
-      modeBadge.className = 'composer-detect-pill is-text';
-      submitLabel.textContent = 'Leer ahora';
-    }
-  };
-
-  composerInput.addEventListener('input', syncComposerIntent);
-  composerInput.addEventListener('keydown', (e) => {
-    if (
-      e.key === 'Enter' &&
-      (e.metaKey || e.ctrlKey || (!e.shiftKey && isLikelySingleUrlInput(composerInput.value)))
-    ) {
-      e.preventDefault();
-      void openComposerInput(composerInput.value, undefined, syncComposerIntent);
-    }
-  });
-
-  clearBtn.addEventListener('click', () => {
-    composerInput.value = '';
-    syncComposerIntent();
-    composerInput.focus();
-  });
-
-  $('composerForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    void openComposerInput(composerInput.value, undefined, syncComposerIntent);
-  });
-
-  $('composerPasteBtn').addEventListener('click', async () => {
-    try {
-      const clip = await navigator.clipboard.readText();
-      if (clip.trim()) {
-        composerInput.value = clip;
-        syncComposerIntent();
-        if (isLikelySingleUrlInput(clip)) {
-          void openExternalUrl(clip.trim(), true, syncComposerIntent);
-        }
-      }
-    } catch {
-      composerInput.focus();
-    }
-  });
-
   // Barra superior y overlays
   $('navHomeBtn').addEventListener('click', () => {
     closeAllOverlays();
@@ -1097,24 +924,21 @@ async function boot(): Promise<void> {
     }
   });
 
-  // Controles de tipografía y papel (Aa)
+  // Controles de tipografía (Aa)
   $('themeSeg').addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-theme-val]');
-    const val = btn?.dataset.themeVal as TypoPrefs['theme'] | undefined;
+    const val = (e.target as HTMLElement | null)?.dataset.themeVal as TypoPrefs['theme'] | undefined;
     if (!val) return;
     typoPrefs = { ...typoPrefs, theme: val };
     applyTypoPrefs(typoPrefs);
   });
   $('fontFamSeg').addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-font-val]');
-    const val = btn?.dataset.fontVal as TypoPrefs['fontFamily'] | undefined;
+    const val = (e.target as HTMLElement | null)?.dataset.fontVal as TypoPrefs['fontFamily'] | undefined;
     if (!val) return;
     typoPrefs = { ...typoPrefs, fontFamily: val };
     applyTypoPrefs(typoPrefs);
   });
   $('widthSeg').addEventListener('click', (e) => {
-    const btn = (e.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-width-val]');
-    const val = btn?.dataset.widthVal as TypoPrefs['width'] | undefined;
+    const val = (e.target as HTMLElement | null)?.dataset.widthVal as TypoPrefs['width'] | undefined;
     if (!val) return;
     typoPrefs = { ...typoPrefs, width: val };
     applyTypoPrefs(typoPrefs);
@@ -1128,40 +952,32 @@ async function boot(): Promise<void> {
     applyTypoPrefs(typoPrefs);
   });
 
-  // Autopilot Página y Flip global
+  // Autopilot Página y Flip global 1⇄2
   $('autoPageBtn').addEventListener('click', () => {
     const cfg = contentSession.getConfig();
     if (!cfg.enabled) {
-      showPageNotice('Activa 1409 desde el botón superior');
+      showPageNotice('Activa 1409 primero desde el botón 1409');
       return;
     }
     if (isAutoPageEnabled()) {
       if (isPageRunActive()) return;
       disableAutoPage();
       syncAutoPageButtonUi();
-      showPageNotice('Autopilot desactivado');
+      showPageNotice('Auto-traducción desactivada');
       return;
     }
     enableAutoPage(contentSession.getConfig);
     syncAutoPageButtonUi();
     void doTranslatePage(contentSession.getConfig(), {
       spans: true,
-      finishLabel: '✓ Página traducida',
+      finishLabel: '✓ Página traducida · auto activada',
     });
   });
 
   $('flipAllBtn').addEventListener('click', () => {
-    const count = document.querySelectorAll(
-      '#readerArticle .ext-trans-container, #readerArticle .ext-trans-fluid-container',
-    ).length;
-    if (count === 0) {
-      showPageNotice('Aún no hay traducciones en esta lectura');
-      return;
-    }
     allFacesFlippedBack = !allFacesFlippedBack;
     setAllContainersFace(allFacesFlippedBack ? 'back' : 'front');
-    syncFlipButtonState();
-    showPageNotice(allFacesFlippedBack ? 'Mostrando traducciones' : 'Mostrando originales');
+    showPageNotice(allFacesFlippedBack ? 'Traducciones visibles' : 'Originales visibles');
   });
 
   $('urlViewTabs').addEventListener('click', (e) => {
@@ -1199,11 +1015,61 @@ async function boot(): Promise<void> {
       const resolved = new URL(anchor.href, window.location.href);
       if (resolved.protocol === 'http:' || resolved.protocol === 'https:') {
         e.preventDefault();
-        showPageNotice('Abriendo enlace en el lector…');
-        void openExternalUrl(resolved.href, true, syncComposerIntent);
+        showPageNotice('Abriendo enlace en 1409…');
+        void openExternalUrl(resolved.href, true);
       }
     } catch {
       // ignore
+    }
+  });
+
+  // Bandeja unificada inteligente (URL o texto / Markdown)
+  const composerInput = $<HTMLTextAreaElement>('composerInput');
+  const modeBadge = $('composerModeBadge');
+  const submitLabel = $('composerSubmitLabel');
+
+  const syncComposerIntent = (): void => {
+    const val = composerInput.value;
+    if (!val.trim()) {
+      modeBadge.textContent = 'URL o texto';
+      modeBadge.className = 'composer-detect-pill';
+      submitLabel.textContent = 'Abrir en lector';
+    } else if (isLikelySingleUrlInput(val)) {
+      modeBadge.textContent = 'Enlace web';
+      modeBadge.className = 'composer-detect-pill is-url';
+      submitLabel.textContent = 'Abrir URL';
+    } else {
+      modeBadge.textContent = 'Texto · Markdown';
+      modeBadge.className = 'composer-detect-pill is-text';
+      submitLabel.textContent = 'Leer texto';
+    }
+  };
+
+  composerInput.addEventListener('input', syncComposerIntent);
+  composerInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (!e.shiftKey && isLikelySingleUrlInput(composerInput.value)))) {
+      e.preventDefault();
+      void openComposerInput(composerInput.value);
+    }
+  });
+
+  $('composerForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    void openComposerInput(composerInput.value);
+  });
+
+  $('composerPasteBtn').addEventListener('click', async () => {
+    try {
+      const clip = await navigator.clipboard.readText();
+      if (clip.trim()) {
+        composerInput.value = clip;
+        syncComposerIntent();
+        if (isLikelySingleUrlInput(clip)) {
+          void openExternalUrl(clip.trim());
+        }
+      }
+    } catch {
+      composerInput.focus();
     }
   });
 
@@ -1212,7 +1078,7 @@ async function boot(): Promise<void> {
     const bookmarklet = `javascript:void(location.href='${baseHref}?url='+encodeURIComponent(location.href))`;
     try {
       await navigator.clipboard.writeText(bookmarklet);
-      showPageNotice('✓ Atajo copiado — guárdalo como marcador en Safari');
+      showPageNotice('✓ Atajo móvil copiado — guárdalo como marcador en Safari');
     } catch {
       prompt('Copia este atajo y guárdalo como marcador en Safari:', bookmarklet);
     }
@@ -1245,7 +1111,7 @@ async function boot(): Promise<void> {
   });
 
   $('loadDemoBtn').addEventListener('click', () => {
-    void openComposerInput(DEMO_MARKDOWN, 'Reading Without Borders · Guía 1409', syncComposerIntent);
+    void openComposerInput(DEMO_MARKDOWN, 'Reading Without Borders · Guía 1409');
   });
 
   $('clearLibraryHomeBtn').addEventListener('click', () => {
@@ -1261,8 +1127,8 @@ async function boot(): Promise<void> {
 
     if (data.type === 'tr1409:popup-height' && typeof data.height === 'number') {
       const iframe = $<HTMLIFrameElement>('popupIframe');
-      const maxH = Math.round(window.innerHeight * 0.84) - 22;
-      const clamped = Math.max(300, Math.min(maxH, data.height));
+      const maxH = Math.round(window.innerHeight * 0.84) - 24;
+      const clamped = Math.max(340, Math.min(maxH, data.height));
       iframe.style.height = `${clamped}px`;
     } else if (data.type === 'tr1409:navigate-source' && typeof data.url === 'string') {
       closeAllOverlays();
@@ -1270,32 +1136,14 @@ async function boot(): Promise<void> {
     }
   });
 
-  // Progreso de scroll + borde dinámico de topbar + repliegue suave del dock al bajar leyendo
-  let lastScrollY = window.scrollY;
+  // Progreso de scroll
   window.addEventListener(
     'scroll',
     () => {
-      const y = Math.max(0, window.scrollY);
-      if (y > 8) document.body.dataset.scrolled = '1';
-      else delete document.body.dataset.scrolled;
-
-      if (!activeDoc) {
-        lastScrollY = y;
-        return;
-      }
-
+      if (!activeDoc) return;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = maxScroll > 40 ? Math.max(0, Math.min(1, y / maxScroll)) : 0;
+      const progress = maxScroll > 40 ? Math.max(0, Math.min(1, window.scrollY / maxScroll)) : 0;
       $('readingProgressBar').style.width = `${Math.round(progress * 100)}%`;
-
-      const dy = y - lastScrollY;
-      const nearBottom = maxScroll - y < 72;
-      if (y < 64 || nearBottom || dy < -7) {
-        delete document.body.dataset.dockHidden;
-      } else if (dy > 14 && y > 96) {
-        document.body.dataset.dockHidden = '1';
-      }
-      lastScrollY = y;
 
       if (scrollSaveTimer !== undefined) clearTimeout(scrollSaveTimer);
       const docId = activeDoc.id;
@@ -1311,7 +1159,7 @@ async function boot(): Promise<void> {
     try {
       const parsed = new URL(href, window.location.href);
       if (parsed.origin !== window.location.origin) {
-        await openExternalUrl(parsed.href, pushHistory, syncComposerIntent);
+        await openExternalUrl(parsed.href, pushHistory);
         return true;
       }
       const qUrl = parsed.searchParams.get('url');
@@ -1322,7 +1170,7 @@ async function boot(): Promise<void> {
       if (qUrl) {
         composerInput.value = qUrl;
         syncComposerIntent();
-        await openExternalUrl(qUrl, pushHistory, syncComposerIntent);
+        await openExternalUrl(qUrl, pushHistory);
         return true;
       }
       if (qDoc) {
@@ -1335,9 +1183,9 @@ async function boot(): Promise<void> {
       if (sharedText) {
         const urlInShared = /https?:\/\/\S+/i.exec(sharedText)?.[0];
         if (urlInShared && sharedText.trim() === urlInShared) {
-          await openExternalUrl(urlInShared, pushHistory, syncComposerIntent);
+          await openExternalUrl(urlInShared, pushHistory);
         } else {
-          await openComposerInput(sharedText, sharedTitle, syncComposerIntent);
+          await openComposerInput(sharedText, sharedTitle);
         }
         return true;
       }
@@ -1355,11 +1203,10 @@ async function boot(): Promise<void> {
 
   const handledInitial = await openRouteFromHref(window.location.href, false);
   if (!handledInitial) {
-    $('homeHub').dataset.initialWave = '1';
     await refreshHomeLibraryUi();
   }
 
-  setTimeout(ensurePopupLoaded, 450);
+  setTimeout(ensurePopupLoaded, 500);
 }
 
 void boot();

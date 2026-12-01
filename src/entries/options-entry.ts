@@ -1,12 +1,9 @@
 /**
- * options-entry.ts — Monta «Opciones» sincronizado con el tema del lector y
- * conecta el campo opcional de Proxy CORS personalizado + navegación de regreso.
+ * options-entry.ts — Monta «Opciones» original de 1409 intacto y conecta el
+ * campo opcional de Proxy CORS personalizado + navegación de regreso al lector.
  */
 
-import { installIframeThemeSync } from '../reader/iframe-theme-sync';
 import { getCustomCorsProxy, setCustomCorsProxy } from '../bridge/cors-proxies';
-
-installIframeThemeSync();
 
 document.addEventListener(
   'click',

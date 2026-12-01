@@ -1,9 +1,9 @@
 import { PAGE_BADGE_CLASS } from '~/core/config';
 
 /**
- * Badge flotante estilo Sonner para runs de traducción de página y avisos
- * transitorios. Reutiliza el aviso transitorio activo si ya hay uno en pantalla
- * para evitar apilamientos desordenados en toques rápidos.
+ * Badge flotante para los runs de traducción de página y avisos transitorios.
+ * Vive fuera del flujo: fixed bottom-right, z-index máximo, pointer-events
+ * none (los estilos en content.css). role="status" para lectores de pantalla.
  */
 export interface PageBadge {
   update(done: number): void;
@@ -11,12 +11,9 @@ export interface PageBadge {
   cancel(): void;
 }
 
-const FADE_OUT_MS = 200;
+const FADE_OUT_MS = 250;
 
-let activeTransientBadge: HTMLElement | null = null;
-let transientHideTimer: ReturnType<typeof setTimeout> | undefined;
-let transientRemoveTimer: ReturnType<typeof setTimeout> | undefined;
-
+/** Oculta y elimina el badge tras `holdMs` en pantalla. */
 function scheduleRemoval(badge: HTMLElement, holdMs: number): void {
   setTimeout(() => {
     badge.classList.remove(`${PAGE_BADGE_CLASS}--visible`);
@@ -45,38 +42,17 @@ export function createPageBadge(
       failed === 0
         ? finishLabel
         : `⚠ ${failed} ${failed === 1 ? 'parte no se tradujo' : 'partes no se tradujeron'}`;
-    scheduleRemoval(badge, failed === 0 ? 1400 : 3200);
+    scheduleRemoval(badge, failed === 0 ? 1500 : 3500);
   };
   return { update, finish, cancel: () => badge.remove() };
 }
 
-/** Aviso transitorio de estado con re-targeting limpio sin duplicar nodos. */
+/** Aviso transitorio de estado (mismos visuales, texto fijo, auto-descarte). */
 export function showPageNotice(text: string): void {
-  if (transientHideTimer !== undefined) clearTimeout(transientHideTimer);
-  if (transientRemoveTimer !== undefined) clearTimeout(transientRemoveTimer);
-
-  let badge = activeTransientBadge;
-  if (!badge || !badge.isConnected) {
-    badge = document.createElement('div');
-    badge.className = PAGE_BADGE_CLASS;
-    badge.dataset.transient = '1';
-    badge.setAttribute('role', 'status');
-    document.body.appendChild(badge);
-    activeTransientBadge = badge;
-    requestAnimationFrame(() => {
-      badge?.classList.add(`${PAGE_BADGE_CLASS}--visible`);
-    });
-  } else {
-    badge.classList.add(`${PAGE_BADGE_CLASS}--visible`);
-  }
-
+  const badge = document.createElement('div');
+  badge.className = `${PAGE_BADGE_CLASS} ${PAGE_BADGE_CLASS}--visible`;
+  badge.setAttribute('role', 'status');
   badge.textContent = text;
-
-  transientHideTimer = setTimeout(() => {
-    badge?.classList.remove(`${PAGE_BADGE_CLASS}--visible`);
-    transientRemoveTimer = setTimeout(() => {
-      badge?.remove();
-      if (activeTransientBadge === badge) activeTransientBadge = null;
-    }, FADE_OUT_MS);
-  }, 1650);
+  document.body.appendChild(badge);
+  scheduleRemoval(badge, 1800);
 }

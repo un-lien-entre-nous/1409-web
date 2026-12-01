@@ -99,14 +99,12 @@
           <strong>Proxy propio para abrir URLs externas</strong>
           <p style="margin-top:6px;">Por defecto se usa una cascada automática de proxies gratuitos. Si tienes un Cloudflare Worker propio, escribe aquí su URL (usa <code>{url}</code> o déjala como prefijo <code>https://tu-worker.workers.dev/?url=</code>).</p>
         </div>
-        <div class="cors-proxy-row">
-          <input id="customCorsProxyInput" class="field-value search-input" type="url" placeholder="https://mi-proxy.workers.dev/?url={url}" spellcheck="false" autocomplete="off">
-          <div class="cors-proxy-btns">
-            <button id="saveCorsProxyBtn" type="button" class="btn-outline">Guardar proxy</button>
-            <button id="clearCorsProxyBtn" type="button" class="btn-outline">Usar automáticos</button>
-          </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; align-items:center;">
+          <input id="customCorsProxyInput" class="field-value" type="url" placeholder="https://mi-proxy.workers.dev/?url={url}" style="flex:1; min-width:220px; padding:8px 12px; border:1px solid #d5dbe5; border-radius:8px;" spellcheck="false" autocomplete="off">
+          <button id="saveCorsProxyBtn" type="button" class="btn-outline">Guardar proxy</button>
+          <button id="clearCorsProxyBtn" type="button" class="btn-outline">Usar automáticos</button>
         </div>
-        <small id="corsProxySavedMsg" class="cors-proxy-msg"></small>
+        <small id="corsProxySavedMsg" style="display:block; margin-top:8px; color:#2563eb; min-height:18px;"></small>
       </div>
     </section>
 

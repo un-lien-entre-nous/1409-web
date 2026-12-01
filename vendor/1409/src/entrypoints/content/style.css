@@ -8,133 +8,117 @@
   pointer-events: auto;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  transition: color 180ms ease, background-color 180ms ease;
+}
+
+.ext-trans-container,
+.ext-trans-fluid-container {
   display: inline;
   cursor: pointer;
-  border-radius: var(--ext-trans-hover-radius, 4px);
-  box-decoration-break: clone;
-  -webkit-box-decoration-break: clone;
-  transition: color 180ms ease, background-color 180ms ease;
 }
 
 /* Hover acotado solo a punteros finos (evita hover pegado tras tocar en iOS/Android) */
 @media (hover: hover) and (pointer: fine) {
   .ext-trans-container:hover,
   .ext-trans-fluid-container:hover {
-    background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.055));
+    background-color: var(--ext-trans-hover-bg, rgba(0, 0, 0, 0.05));
+    border-radius: var(--ext-trans-hover-radius, 3px);
   }
 }
 
-/* Anotación bilingüe sutil: tinte editorial suave para no confundirse con enlaces web */
 .ext-trans-container.ext-trans-flipped,
 .ext-trans-fluid-container.ext-trans-fluid-flipped {
-  color: var(--ext-trans-color, #0b44c2);
+  color: var(--ext-trans-color, #0038b8);
   font-weight: var(--ext-trans-font-weight, 500);
-  background-color: color-mix(in srgb, currentColor 6.5%, transparent);
-  padding: 0.03em 0.16em;
-  margin: 0 -0.04em;
 }
 
 a[href] .ext-trans-container.ext-trans-flipped,
 a[href] .ext-trans-fluid-container.ext-trans-fluid-flipped {
   text-decoration: underline;
-  text-underline-offset: 0.14em;
+  text-underline-offset: 0.12em;
 }
 
 :root[data-ext-original-marker] {
-  --ext-marker-ink: color-mix(in srgb, var(--ext-trans-marker-color, #0b44c2) 55%, transparent);
-  --ext-marker-hl: color-mix(in srgb, var(--ext-trans-marker-color, #0b44c2) 13%, transparent);
+  --ext-marker-ink: color-mix(in srgb, var(--ext-trans-marker-color, #0038b8) 60%, transparent);
+  --ext-marker-hl: color-mix(in srgb, var(--ext-trans-marker-color, #0038b8) 14%, transparent);
 }
 
-:root[data-ext-original-marker='dotted'] .ext-trans-container:not(.ext-trans-flipped),
-:root[data-ext-original-marker='dotted'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+:root[data-ext-original-marker="dotted"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="dotted"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline dotted var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.14em;
+  text-underline-offset: 0.12em;
 }
 
-:root[data-ext-original-marker='dashed'] .ext-trans-container:not(.ext-trans-flipped),
-:root[data-ext-original-marker='dashed'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+:root[data-ext-original-marker="dashed"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="dashed"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline dashed var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.14em;
+  text-underline-offset: 0.12em;
 }
 
-:root[data-ext-original-marker='underline'] .ext-trans-container:not(.ext-trans-flipped),
-:root[data-ext-original-marker='underline'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+:root[data-ext-original-marker="underline"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="underline"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   text-decoration: underline solid var(--ext-marker-ink) 1px;
-  text-underline-offset: 0.14em;
+  text-underline-offset: 0.12em;
 }
 
-:root[data-ext-original-marker='highlight'] .ext-trans-container:not(.ext-trans-flipped),
-:root[data-ext-original-marker='highlight'] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
+:root[data-ext-original-marker="highlight"] .ext-trans-container:not(.ext-trans-flipped),
+:root[data-ext-original-marker="highlight"] .ext-trans-fluid-container:not(.ext-trans-fluid-flipped) {
   padding: 0.03em 0.16em;
   background-color: var(--ext-marker-hl);
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
 }
 
 .ext-trans-loading {
-  background: rgba(11, 68, 194, 0.11);
+  background: rgba(0, 56, 184, 0.12);
   border-radius: 4px;
-  padding: 0.02em 0.1em;
-  animation: ext-trans-pulse 950ms ease-in-out infinite;
+  animation: ext-trans-pulse 1s ease-in-out infinite;
 }
 
 @keyframes ext-trans-pulse {
-  0%, 100% { background: rgba(11, 68, 194, 0.06); }
-  50% { background: rgba(11, 68, 194, 0.17); }
+  0%, 100% { background: rgba(0, 56, 184, 0.06); }
+  50% { background: rgba(0, 56, 184, 0.18); }
 }
 
-/* Contraste adaptado a Sepia y Noche del lector */
-html[data-reader-theme='sepia'] .ext-trans-container.ext-trans-flipped,
-html[data-reader-theme='sepia'] .ext-trans-fluid-container.ext-trans-fluid-flipped {
-  color: #1148be;
-  background-color: rgba(17, 72, 190, 0.075);
-}
-
-html[data-reader-theme='dark'] .ext-trans-container.ext-trans-flipped,
-html[data-reader-theme='dark'] .ext-trans-fluid-container.ext-trans-fluid-flipped {
+/* Contraste adaptado tanto a modo oscuro del sistema como al tema Noche del lector */
+html[data-reader-theme="dark"] .ext-trans-container.ext-trans-flipped,
+html[data-reader-theme="dark"] .ext-trans-fluid-container.ext-trans-fluid-flipped {
   color: #7ab8ff;
-  background-color: rgba(122, 184, 255, 0.11);
 }
 
-html[data-reader-theme='dark'] .ext-trans-loading {
-  animation-name: ext-trans-pulse-dark;
-}
-
-@keyframes ext-trans-pulse-dark {
-  0%, 100% { background: rgba(122, 184, 255, 0.08); }
-  50% { background: rgba(122, 184, 255, 0.22); }
-}
-
-html[data-reader-theme='dark'][data-ext-original-marker] {
+html[data-reader-theme="dark"][data-ext-original-marker] {
   --ext-marker-ink: color-mix(in srgb, #7ab8ff 65%, transparent);
-  --ext-marker-hl: color-mix(in srgb, #7ab8ff 20%, transparent);
+  --ext-marker-hl: color-mix(in srgb, #7ab8ff 22%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  html[data-reader-theme='dark'] .ext-trans-container:hover,
-  html[data-reader-theme='dark'] .ext-trans-fluid-container:hover {
+  html[data-reader-theme="dark"] .ext-trans-container:hover,
+  html[data-reader-theme="dark"] .ext-trans-fluid-container:hover {
     background-color: rgba(255, 255, 255, 0.08);
   }
 }
 
-/* Toast flotante estilo Sonner — z-index 960 (sobre el dock 880, siempre bajo las hojas 1300) */
+/* Toast flotante estilo Sonner, elevado sobre el dock móvil y safe-area */
 .ext-page-trans-badge {
   position: fixed;
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   left: 50%;
-  transform: translate3d(-50%, 8px, 0) scale(0.97);
-  z-index: 960;
-  max-width: min(320px, calc(100vw - 28px));
-  padding: 8px 13px;
-  border-radius: 12px;
-  background: rgba(18, 21, 29, 0.93);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  transform: translateX(-50%) translateY(8px) scale(0.97);
+  z-index: 1150;
+  max-width: calc(100vw - 24px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(15, 18, 25, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   color: #f8fafc;
-  font-family: -apple-system, BlinkMacSystemFont, 'IBM Plex Sans', sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, "IBM Plex Sans", sans-serif;
   font-size: 12.5px;
   font-weight: 500;
   line-height: 1.35;
   text-align: center;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.08);
   pointer-events: none;
   opacity: 0;
   transition:
@@ -144,5 +128,5 @@ html[data-reader-theme='dark'][data-ext-original-marker] {
 
 .ext-page-trans-badge--visible {
   opacity: 1;
-  transform: translate3d(-50%, 0, 0) scale(1);
+  transform: translateX(-50%) translateY(0) scale(1);
 }
