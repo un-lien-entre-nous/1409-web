@@ -1,4 +1,4 @@
-/* Native modal top layer: no site reparenting, wrapper, toolbar or settings. */
+/* Modal Texto en foco (<dialog data-ct-focus>) — elevación limpia estilo Apple/Emil */
 dialog[data-ct-focus] {
   all: initial !important;
   position: fixed !important;
@@ -9,12 +9,13 @@ dialog[data-ct-focus] {
   width: fit-content !important;
   height: fit-content !important;
   min-width: 0 !important;
-  max-width: min(850px, calc(100vw - 48px)) !important;
-  max-height: calc(100dvh - 48px) !important;
+  max-width: min(760px, calc(100vw - 32px)) !important;
+  max-height: calc(100dvh - 40px) !important;
   overflow: auto !important;
-  padding: 24px 20px !important;
-  border: 1.5px solid var(--ct-focus-accent) !important;
-  border-radius: 14px !important;
+  padding: 22px 20px !important;
+  border: 1px solid rgba(148, 163, 184, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.08) !important;
   background: var(--ct-focus-bg) !important;
   color: var(--ct-focus-ink) !important;
   color-scheme: var(--ct-focus-color-scheme) !important;
@@ -32,13 +33,28 @@ dialog[data-ct-focus] {
   direction: var(--ct-focus-direction) !important;
   outline: none !important;
   overscroll-behavior: contain !important;
+  transform-origin: center !important;
+  opacity: 1;
+  transform: scale(1);
+  transition:
+    opacity 200ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 200ms cubic-bezier(0.23, 1, 0.32, 1) !important;
+  @starting-style {
+    opacity: 0;
+    transform: scale(0.96);
+  }
 }
-dialog[data-ct-focus]:not([open]) { display: none !important; }
+
+dialog[data-ct-focus]:not([open]) {
+  display: none !important;
+}
+
 dialog[data-ct-focus]::backdrop {
   background: var(--ct-focus-veil) !important;
-  backdrop-filter: blur(10px) !important;
-  -webkit-backdrop-filter: blur(10px) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
 }
+
 dialog[data-ct-focus] > [data-ct-focus-text] {
   all: unset !important;
   display: block !important;
@@ -46,6 +62,7 @@ dialog[data-ct-focus] > [data-ct-focus-text] {
   overflow-wrap: anywhere !important;
   user-select: text !important;
 }
+
 :where(dialog[data-ct-focus] span) {
   all: unset;
   display: inline;
@@ -53,13 +70,26 @@ dialog[data-ct-focus] > [data-ct-focus-text] {
   color: inherit;
   white-space: inherit;
 }
+
 dialog[data-ct-focus] ::selection {
   background: color-mix(in srgb, var(--ct-focus-accent) 20%, transparent);
   color: var(--ct-focus-ink);
 }
+
 @media (max-width: 760px) {
-  dialog[data-ct-focus] { max-width: calc(100vw - 24px) !important; max-height: calc(100dvh - 24px) !important; }
+  dialog[data-ct-focus] {
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 24px) !important;
+    padding: 18px 16px !important;
+  }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  dialog[data-ct-focus] .ext-trans-loading { animation: none; }
+  dialog[data-ct-focus] {
+    transition: opacity 140ms ease !important;
+    transform: none !important;
+  }
+  dialog[data-ct-focus] .ext-trans-loading {
+    animation: none;
+  }
 }

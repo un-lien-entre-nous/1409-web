@@ -1,17 +1,24 @@
 /**
  * sheet-gesture.ts — Interacción física 1:1 de arrastre para hojas inferiores
- * (bottom sheets) siguiendo los principios de Emil Kowalski (`gestures` y
- * `apple-design`):
- *  - Fase TRACK: movimiento 1:1 directo sobre `element.style.transform` (sin
- *    variables CSS heredables ni transiciones activas mientras el dedo está abajo).
- *  - Rubber-banding progresivo si se arrastra hacia arriba más allá del tope.
- *  - Opacidad del fondo (`backdrop`) acoplada continuamente al progreso del gesto.
- *  - Fase RELEASE: cierre por distancia (>35%) O velocidad de flick (>0.42 px/ms),
- *    con protección multi-touch y captura de puntero (`setPointerCapture`).
+ * siguiendo los principios de Emil Kowalski (`gestures` y `apple-design`):
+ *  - Fase TRACK: movimiento 1:1 directo sobre `element.style.transform` (cero
+ *    variables CSS heredables, cero transiciones mientras el dedo está abajo).
+ *  - Histéresis inicial de 6px para no interferir con toques simples en botones
+ *    del encabezado (`Listo`).
+ *  - Rubber-banding progresivo al arrastrar hacia arriba más allá del borde.
+ *  - Opacidad del scrim acoplada continuamente al progreso real del gesto.
+ *  - Fase RELEASE: proyección de momento exponencial estilo iOS (`apple-design` §6)
+ *    sobre una ventana reciente de velocidad (<100ms), evitando falsos flicks si
+ *    el usuario detuvo el dedo antes de soltar.
  */
 
 function rubberband(overshoot: number, dimension: number, constant = 0.55): number {
   return (overshoot * dimension * constant) / (dimension + constant * Math.abs(overshoot));
+}
+
+/** Proyección exponencial de Apple WWDC Fluid Interfaces (px/ms -> px proyectados). */
+function projectDisplacement(velocityPxPerMs: number, decelerationRate = 0.996): number {
+  return (velocityPxPerMs * decelerationRate) / (1 - decelerationRate);
 }
 
 export function attachBottomSheetGesture(opts: {
@@ -24,7 +31,9 @@ export function attachBottomSheetGesture(opts: {
   const { handleEl, sheetEl, backdropEl, onDismiss, isEnabled } = opts;
 
   let activePointerId: number | null = null;
+  let draggingCommitted = false;
   let startY = 0;
+  let grabOffsetY = 0;
   let currentDy = 0;
   let samples: Array<{ y: number; t: number }> = [];
 
@@ -40,37 +49,60 @@ export function attachBottomSheetGesture(opts: {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     if (isEnabled && !isEnabled()) return;
 
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('button, a, input, select')) return;
+
+    // Si la hoja estaba animándose a medio vuelo, partir de su posición actual en pantalla
+    const liveMatrix = new DOMMatrixReadOnly(getComputedStyle(sheetEl).transform);
+    grabOffsetY = Number.isFinite(liveMatrix.m42) && liveMatrix.m42 > 0 ? liveMatrix.m42 : 0;
+
     activePointerId = e.pointerId;
+    draggingCommitted = grabOffsetY > 1;
     startY = e.clientY;
-    currentDy = 0;
+    currentDy = grabOffsetY;
     samples = [{ y: e.clientY, t: performance.now() }];
 
-    sheetEl.dataset.dragging = '1';
-    backdropEl.style.transition = 'none';
-    try {
-      handleEl.setPointerCapture(e.pointerId);
-    } catch {
-      // ignore
+    if (draggingCommitted) {
+      sheetEl.dataset.dragging = '1';
+      backdropEl.style.transition = 'none';
+      sheetEl.style.transform = `translate3d(0, ${currentDy.toFixed(1)}px, 0)`;
     }
   });
 
   handleEl.addEventListener('pointermove', (e: PointerEvent) => {
     if (e.pointerId !== activePointerId) return;
-    const rawDy = e.clientY - startY;
+    const rawDelta = e.clientY - startY;
+
+    if (!draggingCommitted) {
+      if (Math.abs(rawDelta) < 6) return;
+      draggingCommitted = true;
+      sheetEl.dataset.dragging = '1';
+      backdropEl.style.transition = 'none';
+      try {
+        handleEl.setPointerCapture(e.pointerId);
+      } catch {
+        // ignore
+      }
+    }
+
+    const totalRawDy = grabOffsetY + rawDelta;
     const height = Math.max(240, sheetEl.getBoundingClientRect().height);
 
-    // Hacia abajo: seguimiento 1:1; hacia arriba: resistencia elástica suave
-    const dy = rawDy >= 0 ? rawDy : -rubberband(-rawDy, height, 0.35);
+    // Hacia abajo: seguimiento 1:1; hacia arriba: resistencia progresiva rubber-band
+    const dy = totalRawDy >= 0 ? totalRawDy : -rubberband(-totalRawDy, height, 0.32);
     currentDy = dy;
 
     sheetEl.style.transform = `translate3d(0, ${dy.toFixed(1)}px, 0)`;
 
     const progress = Math.max(0, Math.min(1, dy / height));
-    backdropEl.style.opacity = String((1 - progress * 0.85).toFixed(3));
+    backdropEl.style.opacity = String((1 - progress * 0.88).toFixed(3));
 
     const now = performance.now();
     samples.push({ y: e.clientY, t: now });
-    if (samples.length > 5) samples.shift();
+    // Conservar únicamente los últimos ~100ms para medir la velocidad real al soltar
+    while (samples.length > 2 && now - samples[0]!.t > 100) {
+      samples.shift();
+    }
   });
 
   const finishGesture = (e: PointerEvent, cancelled: boolean): void => {
@@ -85,19 +117,29 @@ export function attachBottomSheetGesture(opts: {
       // ignore
     }
 
-    if (cancelled) {
+    if (!draggingCommitted || cancelled) {
+      draggingCommitted = false;
       resetInlineStyles();
       return;
     }
+    draggingCommitted = false;
 
     const now = performance.now();
+    samples.push({ y: e.clientY, t: now });
+    while (samples.length > 2 && now - samples[0]!.t > 100) {
+      samples.shift();
+    }
+
     const first = samples[0] ?? { y: e.clientY, t: now };
-    const dt = Math.max(1, now - first.t);
-    const velocity = (e.clientY - first.y) / dt; // px / ms (positivo = hacia abajo)
+    const dt = now - first.t;
+    const velocity = dt >= 8 ? (e.clientY - first.y) / dt : 0; // px/ms (positivo = hacia abajo)
     const height = Math.max(240, sheetEl.getBoundingClientRect().height);
 
+    const projectedY = currentDy + projectDisplacement(velocity);
     const shouldDismiss =
-      currentDy > height * 0.34 || (currentDy > 18 && velocity > 0.42);
+      (velocity > 0.38 && currentDy > 14) ||
+      (velocity >= -0.08 && projectedY > height * 0.38) ||
+      currentDy > height * 0.45;
 
     resetInlineStyles();
     if (shouldDismiss) {

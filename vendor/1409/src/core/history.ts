@@ -1,5 +1,6 @@
 export interface HistorySource {
   url: string;
+  title?: string;
   faviconUrl?: string;
 }
 

@@ -1,7 +1,11 @@
 /**
- * vocabulary-entry.ts — Monta «Mi vocabulario» original de 1409 intacto y
- * permite abrir enlaces de origen directamente dentro del lector web.
+ * vocabulary-entry.ts — Monta «Mi vocabulario» sincronizado con el tema del
+ * lector y permite abrir enlaces de origen directamente dentro del lector web.
  */
+
+import { installIframeThemeSync } from '../reader/iframe-theme-sync';
+
+installIframeThemeSync();
 
 document.addEventListener(
   'click',

@@ -1,14 +1,95 @@
-/* iframe-mobile-polish.css — Adaptación mobile-native e iPhone 11 @ 125% zoom (331px)
-   para las superficies internas de 1409 (popup, vocabulary, options). */
+/* iframe-mobile-polish.css — Sistema visual editorial y táctil unificado para
+   las superficies internas de 1409 (Popup, Mi vocabulario y Opciones).
+   Armoniza paleta, tipografía, sombras, switches y menús táctiles con el
+   lector principal (Claro / Sepia / Noche) y calibra todo para iPhone 11 al
+   125% de zoom (~331 × 717 px). */
 
 :root {
   --ease-out-emil: cubic-bezier(0.23, 1, 0.32, 1);
+
+  /* Tokens sincronizados con reader.css — Claro */
+  --p-bg: #f8f7f4;
+  --p-surface: #ffffff;
+  --p-surface-2: #efede8;
+  --p-surface-hover: #e7e4dd;
+  --p-ink: #16181d;
+  --p-muted: #5d6370;
+  --p-subtle: #8b919f;
+  --p-accent: #0b44c2;
+  --p-accent-hover: #0939a6;
+  --p-accent-soft: rgba(11, 68, 194, 0.09);
+  --p-status-on: #10b981;
+  --p-danger: #dc2626;
+  --p-danger-soft: rgba(220, 38, 38, 0.09);
+  --p-hairline: rgba(18, 22, 31, 0.08);
+  --p-hairline-strong: rgba(18, 22, 31, 0.14);
+  --p-shadow-card: 0 1px 2px rgba(15, 20, 30, 0.035), 0 0 0 1px var(--p-hairline);
+  --p-shadow-menu: 0 12px 30px rgba(15, 20, 30, 0.15), 0 2px 6px rgba(15, 20, 30, 0.06), 0 0 0 1px var(--p-hairline-strong);
+
+  /* Re-mapeo de variables base heredadas */
+  --main-color: var(--p-accent) !important;
+  --main-hover: var(--p-accent-hover) !important;
+  --bg-white: var(--p-surface) !important;
+  --pink-color: var(--p-danger) !important;
+  --pink-soft: var(--p-danger-soft) !important;
+  --tint-soft: var(--p-surface-2) !important;
+  --tint-input: var(--p-surface-2) !important;
+  --tint-hover: var(--p-surface-hover) !important;
+  --tint-active: var(--p-accent-soft) !important;
+  --ink: var(--p-ink) !important;
+  --muted: var(--p-muted) !important;
+  --subtle: var(--p-subtle) !important;
+  --placeholder: var(--p-subtle) !important;
+  color-scheme: light;
 }
 
+html[data-reader-theme='sepia'] {
+  --p-bg: #f3ece0;
+  --p-surface: #faf5eb;
+  --p-surface-2: #e7decb;
+  --p-surface-hover: #dfd3bc;
+  --p-ink: #261e15;
+  --p-muted: #6b5944;
+  --p-subtle: #8f7c66;
+  --p-accent: #1148be;
+  --p-accent-hover: #0d3ba0;
+  --p-accent-soft: rgba(17, 72, 190, 0.11);
+  --p-hairline: rgba(62, 45, 24, 0.1);
+  --p-hairline-strong: rgba(62, 45, 24, 0.17);
+  --p-shadow-card: 0 1px 2px rgba(50, 34, 14, 0.045), 0 0 0 1px var(--p-hairline);
+  --p-shadow-menu: 0 12px 30px rgba(45, 30, 12, 0.18), 0 0 0 1px var(--p-hairline-strong);
+  color-scheme: light;
+}
+
+html[data-reader-theme='dark'] {
+  --p-bg: #0d0f14;
+  --p-surface: #151922;
+  --p-surface-2: #1e2431;
+  --p-surface-hover: #262d3d;
+  --p-ink: #ebedf2;
+  --p-muted: #939ba9;
+  --p-subtle: #666f80;
+  --p-accent: #5c9eff;
+  --p-accent-hover: #7bb2ff;
+  --p-accent-soft: rgba(92, 158, 255, 0.15);
+  --p-status-on: #34d399;
+  --p-danger: #f87171;
+  --p-danger-soft: rgba(248, 113, 113, 0.14);
+  --p-hairline: rgba(255, 255, 255, 0.085);
+  --p-hairline-strong: rgba(255, 255, 255, 0.15);
+  --p-shadow-card: 0 8px 22px rgba(0, 0, 0, 0.34), 0 0 0 1px var(--p-hairline);
+  --p-shadow-menu: 0 16px 36px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--p-hairline-strong);
+  color-scheme: dark;
+}
+
+/* -------------------------------------------------------------------------
+   Base mobile-native e integración limpia dentro de hojas deslizantes
+   ------------------------------------------------------------------------- */
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: contain;
+  background: var(--p-bg) !important;
 }
 
 body {
@@ -17,13 +98,23 @@ body {
   min-width: 0 !important;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  background: var(--p-bg) !important;
+  color: var(--p-ink) !important;
+  -webkit-font-smoothing: antialiased;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* El popup vive sobre la superficie elevada de la hoja */
+body:has(.popup-shell) {
+  background: var(--p-surface) !important;
 }
 
 .popup-shell {
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
+  background: var(--p-surface) !important;
+  padding: 10px 14px 14px !important;
 }
 
 .languages-grid,
@@ -43,7 +134,7 @@ body {
   overflow-wrap: anywhere;
 }
 
-/* Evitar que iOS Safari haga auto-zoom extra al enfocar campos (16px mínimo en táctil) */
+/* En punteros táctiles >=16px evita que Safari haga auto-zoom al tocar campos */
 @media (pointer: coarse) {
   input,
   textarea,
@@ -72,19 +163,665 @@ button,
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  transition: transform 140ms var(--ease-out-emil), opacity 140ms ease;
+  transition: transform 140ms var(--ease-out-emil), background-color 140ms ease, color 140ms ease;
 }
 
 button:active,
 [role='switch']:active,
-.provider-btn:active {
+.provider-btn:active,
+.select-box:active {
   transform: scale(0.97);
 }
 
-/* En viewports muy estrechos (320px–345px, p.ej. iPhone 11 al 125% de zoom = 331px) */
+/* -------------------------------------------------------------------------
+   Rediseño del Popup 1409 — Superficies cálidas, tipografía nítida, cero wireframe
+   ------------------------------------------------------------------------- */
+.popup-shell .container,
+.popup-shell .stage-content {
+  gap: 10px !important;
+}
+
+.popup-shell .top-bar {
+  padding-bottom: 4px;
+}
+
+.history-link,
+.settings-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px !important;
+  color: var(--p-muted) !important;
+  background: var(--p-surface-2) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .history-link:hover,
+  .settings-btn:hover {
+    color: var(--p-ink) !important;
+    background: var(--p-surface-hover) !important;
+  }
+}
+
+.history-icon,
+.settings-icon {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+/* Interruptor principal ON / OFF estilo iOS segmentado */
+.main-toggle {
+  width: 108px !important;
+  height: 32px;
+  padding: 2.5px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--p-surface-2) !important;
+  box-shadow: inset 0 0 0 1px var(--p-hairline);
+}
+
+.main-toggle-slider {
+  top: 2.5px !important;
+  left: 2.5px !important;
+  width: calc(50% - 2.5px) !important;
+  height: calc(100% - 5px) !important;
+  border-radius: 999px !important;
+  background: var(--p-surface) !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14), 0 0 0 0.5px var(--p-hairline-strong);
+  transition: transform 180ms var(--ease-out-emil), background-color 160ms ease !important;
+}
+
+.main-toggle.is-on .main-toggle-slider {
+  background: var(--p-accent) !important;
+}
+
+.main-toggle span {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--p-muted) !important;
+}
+
+.main-toggle.is-off span.off.active {
+  color: var(--p-ink) !important;
+}
+
+.main-toggle.is-on span.on.active {
+  color: #ffffff !important;
+}
+
+/* Tarjetas elevadas sin bordes azul eléctrico */
+.popup-shell .card,
+.popup-shell .providers-card,
+.popup-shell .appearance-body {
+  border: 1px solid var(--p-hairline) !important;
+  border-radius: 13px !important;
+  background: color-mix(in srgb, var(--p-surface-2) 34%, var(--p-surface)) !important;
+  padding: 11px 12px !important;
+  box-shadow: none;
+}
+
+/* Sustituir orejas de carpeta (.tab-header) por subtítulos limpios estilo Apple Settings */
+.tab-header {
+  display: block !important;
+  background: transparent !important;
+  color: var(--p-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.045em;
+  padding: 0 2px 6px !important;
+  border-radius: 0 !important;
+}
+
+.folder-card {
+  border: 1px solid var(--p-hairline) !important;
+  border-radius: 14px !important;
+  background: var(--p-surface) !important;
+  box-shadow: var(--p-shadow-card);
+  padding: 16px !important;
+}
+
+/* Idiomas Origen -> Mi idioma */
+.lang-column {
+  align-items: stretch !important;
+  gap: 4px !important;
+}
+
+.lang-title {
+  color: var(--p-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  text-align: left;
+  padding-left: 2px;
+}
+
+.separator-to {
+  color: var(--p-subtle) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  padding-top: 19px !important;
+}
+
+.select-box {
+  border: 1px solid var(--p-hairline-strong) !important;
+  border-radius: 9px !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  justify-content: space-between !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.select-box::after {
+  content: '▾';
+  font-size: 11px;
+  color: var(--p-subtle);
+  margin-left: 6px;
+  flex-shrink: 0;
+}
+
+/* Menús desplegables controlados por clic/toque (inmune al orden de chunks de Vite y a :hover pegado en iOS) */
+.dropdown-container:not([data-menu-open='true']) .dropdown-menu {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+.dropdown-menu {
+  top: calc(100% + 5px) !important;
+  margin-top: 0 !important;
+  border: none !important;
+  border-radius: 11px !important;
+  background: var(--p-surface) !important;
+  box-shadow: var(--p-shadow-menu) !important;
+  transform-origin: top center;
+  transform: scale(0.96) translateY(-3px);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 150ms var(--ease-out-emil),
+    transform 150ms var(--ease-out-emil),
+    visibility 150ms linear !important;
+}
+
+.dropdown-container[data-menu-open='true'] {
+  z-index: 350 !important;
+}
+
+.popup-shell .card:has([data-menu-open='true']),
+.providers-container:has([data-menu-open='true']) {
+  z-index: 320 !important;
+}
+
+.dropdown-container[data-menu-open='true'] .dropdown-menu {
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  transform: scale(1) translateY(0);
+}
+
+.search-sticky-container {
+  background: var(--p-surface) !important;
+  border-bottom: 1px solid var(--p-hairline) !important;
+  padding: 6px !important;
+}
+
+.lang-search-input {
+  background: var(--p-surface-2) !important;
+  color: var(--p-ink) !important;
+  font-weight: 400 !important;
+  text-align: left !important;
+  border-radius: 7px !important;
+  padding: 6px 9px !important;
+}
+
+.lang-scroll-list {
+  background: var(--p-surface) !important;
+  max-height: 172px !important;
+  padding: 4px !important;
+}
+
+.dropdown-item {
+  border-bottom: none !important;
+  border-radius: 7px;
+  padding: 7px 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--p-ink) !important;
+  background: transparent !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dropdown-item:hover {
+    background: var(--p-surface-2) !important;
+  }
+}
+
+.dropdown-item.active {
+  background: var(--p-accent-soft) !important;
+  color: var(--p-accent) !important;
+  font-weight: 600 !important;
+}
+
+/* Switches secundarios táctiles (Front-end / Costo / Memoria) */
+.toggle-row {
+  justify-content: space-between;
+}
+
+.info-label {
+  color: var(--p-ink) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+}
+
+.info-icon {
+  color: var(--p-subtle);
+}
+
+.tooltip-container:hover .frontend-tooltip {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tooltip-container:hover .frontend-tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+  }
+}
+
+.tooltip-container[data-tip-open='true'] .frontend-tooltip {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: translateY(0) !important;
+  pointer-events: auto !important;
+}
+
+.frontend-tooltip {
+  background: #161922 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28) !important;
+}
+
+.tooltip-sub-text {
+  color: #cbd5e1 !important;
+}
+
+.switch-small {
+  width: 38px !important;
+  height: 22px !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: var(--p-surface-hover) !important;
+  box-shadow: inset 0 0 0 1px var(--p-hairline-strong);
+  padding: 2px !important;
+  transition: background-color 160ms ease !important;
+}
+
+.switch-small.active {
+  background: var(--p-accent) !important;
+  box-shadow: none;
+}
+
+.switch-small::after {
+  left: 2px !important;
+  width: 18px !important;
+  height: 18px !important;
+  border: none !important;
+  background: #ffffff !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  transform: translateX(0) !important;
+  transition: transform 180ms var(--ease-out-emil) !important;
+}
+
+.switch-small.active::after {
+  transform: translateX(16px) !important;
+  background: #ffffff !important;
+}
+
+/* Rejilla limpia de proveedores y motores (sin bordes soldados de 1.5px) */
+.actions-grid {
+  gap: 8px !important;
+  align-items: end !important;
+}
+
+.stacked-field {
+  align-items: stretch !important;
+  gap: 3px;
+}
+
+.field-badge {
+  border: none !important;
+  background: transparent !important;
+  color: var(--p-muted) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  padding: 0 2px !important;
+  margin-left: 0 !important;
+  border-radius: 0 !important;
+}
+
+.provider-btn {
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  background: var(--p-accent) !important;
+  color: #ffffff !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+.field-value,
+.actions-grid .row-top-right .field-value,
+.actions-grid .row-full .field-value,
+.actions-grid .row-bottom-left .field-value,
+.actions-grid .row-bottom-right .field-value {
+  border: 1px solid var(--p-hairline-strong) !important;
+  border-radius: 9px !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  height: 36px !important;
+  padding: 0 10px !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+}
+
+/* Acordeón de Apariencia limpio */
+.appearance-tab {
+  width: 100%;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  background: var(--p-surface-2) !important;
+  color: var(--p-ink) !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.04em !important;
+  padding: 8px 12px !important;
+  border-radius: 10px !important;
+}
+
+.appearance-body {
+  margin-top: 6px;
+}
+
+.appearance-label {
+  color: var(--p-muted) !important;
+  font-size: 12px !important;
+}
+
+.appearance-select,
+.appearance-input {
+  border: 1px solid var(--p-hairline-strong) !important;
+  border-radius: 8px !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  font-weight: 500;
+  height: 32px;
+  padding: 0 8px !important;
+}
+
+.color-picker {
+  border: 1px solid var(--p-hairline-strong) !important;
+  background: var(--p-surface) !important;
+}
+
+.popup-shell .footer {
+  font-size: 11px !important;
+  color: var(--p-subtle) !important;
+  padding-top: 2px;
+}
+
+.beta-badge,
+.brand-badge,
+.local-badge {
+  background: var(--p-surface-2) !important;
+  color: var(--p-muted) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  padding: 2px 6px !important;
+  border-radius: 5px !important;
+}
+
+/* -------------------------------------------------------------------------
+   Mi Vocabulario y Opciones — sin cabeceras duplicadas al abrirse en Sheet
+   ------------------------------------------------------------------------- */
+main {
+  padding: 20px 16px 36px !important;
+  gap: 16px !important;
+}
+
+/* Cuando se abre dentro del sheetPanel del lector, sheet-topbar ya muestra el título */
+html[data-embedded='1'] .vocab-brand,
+html[data-embedded='1'] .options-brand,
+html[data-embedded='1'] .vocab-footer-meta,
+html[data-embedded='1'] .options-footer {
+  display: none !important;
+}
+
+html[data-embedded='1'] .vocab-header,
+html[data-embedded='1'] .options-header {
+  padding-bottom: 0 !important;
+  border-bottom: none !important;
+}
+
+/* En vista embebida móvil ocultamos el bloque largo tutorial para ver las entradas arriba */
+@media (max-width: 640px) {
+  html[data-embedded='1'] section[aria-label='Cómo funciona'] {
+    display: none !important;
+  }
+}
+
+.vocab-header h1,
+.options-header h1 {
+  color: var(--p-ink) !important;
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-weight: 600 !important;
+}
+
+.exports {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px !important;
+  width: 100%;
+}
+
+.btn-primary,
+.btn-outline,
+.btn-danger-outline,
+.btn-soft-toggle {
+  min-height: 36px !important;
+  padding: 7px 12px !important;
+  border-radius: 9px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+}
+
+.btn-primary {
+  background: var(--p-accent) !important;
+  border: 1px solid var(--p-accent) !important;
+  color: #ffffff !important;
+}
+
+.btn-outline,
+.btn-soft-toggle {
+  background: var(--p-surface) !important;
+  border: 1px solid var(--p-hairline-strong) !important;
+  color: var(--p-ink) !important;
+}
+
+.btn-danger-outline {
+  background: var(--p-surface) !important;
+  border: 1px solid color-mix(in srgb, var(--p-danger) 38%, transparent) !important;
+  color: var(--p-danger) !important;
+}
+
+.card.toolbar-card {
+  border: 1px solid var(--p-hairline) !important;
+  border-radius: 14px !important;
+  background: var(--p-surface) !important;
+  box-shadow: var(--p-shadow-card);
+  padding: 12px !important;
+}
+
+.filters {
+  border: none !important;
+  background: var(--p-surface-2) !important;
+  padding: 3px !important;
+  border-radius: 10px !important;
+  width: 100%;
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.filters button {
+  min-height: 32px !important;
+  padding: 4px 8px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--p-muted) !important;
+}
+
+.filters button[aria-pressed='true'] {
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.field-value.search-input {
+  height: 38px !important;
+  background: var(--p-surface-2) !important;
+  border: 1px solid transparent !important;
+  border-radius: 9px !important;
+  color: var(--p-ink) !important;
+  font-weight: 400 !important;
+}
+
+.field-value.search-input:focus {
+  background: var(--p-surface) !important;
+  border-color: var(--p-accent) !important;
+  box-shadow: 0 0 0 3px var(--p-accent-soft) !important;
+}
+
+.summary-dot {
+  width: 7px !important;
+  height: 7px !important;
+  background: var(--p-accent) !important;
+}
+
+/* Tarjetas de vocabulario y páginas guardadas */
+.entry,
+.page-card {
+  border: 1px solid var(--p-hairline) !important;
+  border-radius: 14px !important;
+  background: var(--p-surface) !important;
+  box-shadow: var(--p-shadow-card);
+  padding: 14px 15px !important;
+}
+
+.entry-text {
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-size: 18.5px !important;
+  line-height: 1.48 !important;
+  color: var(--p-ink) !important;
+}
+
+.kind-badge--word {
+  background: var(--p-accent-soft) !important;
+  color: var(--p-accent) !important;
+  border-color: transparent !important;
+}
+
+.kind-badge--phrase {
+  background: var(--p-surface-2) !important;
+  color: var(--p-muted) !important;
+  border-color: transparent !important;
+}
+
+.lang-pair {
+  background: var(--p-surface-2) !important;
+  color: var(--p-muted) !important;
+  border: none !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+
+.empty {
+  border: 1px dashed var(--p-hairline-strong) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-muted) !important;
+  padding: 32px 18px !important;
+}
+
+.page-pill {
+  border: 1px solid var(--p-hairline-strong) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+}
+
+.state-pill {
+  border: none !important;
+  background: var(--p-surface-2) !important;
+  color: var(--p-muted) !important;
+}
+
+.state-pill.is-active {
+  background: color-mix(in srgb, var(--p-status-on) 16%, transparent) !important;
+  color: var(--p-status-on) !important;
+}
+
+.saved-item,
+.shortcut-item {
+  background: var(--p-surface-2) !important;
+  border: 1px solid var(--p-hairline) !important;
+}
+
+.kbd-pill {
+  border: 1px solid var(--p-hairline-strong) !important;
+  background: var(--p-surface) !important;
+  color: var(--p-ink) !important;
+}
+
+/* Fila Proxy CORS en Opciones */
+.cors-proxy-row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.cors-proxy-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cors-proxy-msg {
+  display: block;
+  margin-top: 8px;
+  color: var(--p-accent);
+  font-size: 12px;
+  min-height: 16px;
+}
+
+/* Calibración para anchos compactos (320px–355px, p.ej. iPhone 11 @ 125% zoom = 331px) */
 @media (max-width: 355px) {
   .popup-shell {
-    padding: 10px 10px 16px !important;
+    padding: 8px 11px 12px !important;
   }
   .languages-grid {
     gap: 6px !important;
@@ -93,7 +830,15 @@ button:active,
   .provider-btn {
     padding-left: 8px !important;
     padding-right: 8px !important;
-    font-size: 13px !important;
+    font-size: 12.5px !important;
+  }
+  .exports {
+    grid-template-columns: 1fr 1fr;
+    gap: 6px !important;
+  }
+  .exports button {
+    padding: 6px 8px !important;
+    font-size: 12px !important;
   }
   .appearance-row {
     flex-wrap: wrap;
